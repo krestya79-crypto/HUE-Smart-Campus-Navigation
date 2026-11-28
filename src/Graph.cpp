@@ -1,23 +1,35 @@
 #include "../include/Graph.h"
 #include <iostream>
 #include <algorithm>
+#include <string>
 
-Graph::Graph(int maxVertices) : capacity(maxVertices), numVertices(0) {
+using namespace std;
+
+// Constructor: allocate dynamic arrays for adjacency lists and node information
+Graph::Graph(int maxVertices) {
+    capacity = maxVertices;
+    numVertices = 0;
     adjList = new LinkedList[capacity];
     nodes = new NodeInfo[capacity];
 }
 
+// Destructor: free dynamically allocated arrays
 Graph::~Graph() {
     delete[] adjList;
     delete[] nodes;
 }
 
+// Check if a node ID is valid and exists in our graph
 bool Graph::isValidNode(int id) const {
-    return id >= 0 && id < capacity && nodes[id].id != -1;
+    if (id < 0 || id >= capacity) {
+        return false;
+    }
+    return nodes[id].id != -1;
 }
 
-bool Graph::addNode(int id, const std::string& code, const std::string& nameEn,
-                    const std::string& nameAr, double x, double y, const std::string& type) {
+// Add a campus node (building, gate, square, intersection)
+bool Graph::addNode(int id, const string& code, const string& nameEn,
+                    const string& nameAr, double x, double y, const string& type) {
     if (id < 0 || id >= capacity) {
         return false;
     }
@@ -28,6 +40,7 @@ bool Graph::addNode(int id, const std::string& code, const std::string& nameEn,
     return true;
 }
 
+// Add an edge: connects two nodes with a distance in meters (bidirectional by default)
 bool Graph::addEdge(int from, int to, double distance, bool bidirectional) {
     if (!isValidNode(from) || !isValidNode(to) || distance <= 0.0) {
         return false;
@@ -40,6 +53,7 @@ bool Graph::addEdge(int from, int to, double distance, bool bidirectional) {
     return true;
 }
 
+// Get node information by ID
 const NodeInfo& Graph::getNodeInfo(int id) const {
     if (!isValidNode(id)) {
         static NodeInfo invalidNode;
@@ -48,6 +62,7 @@ const NodeInfo& Graph::getNodeInfo(int id) const {
     return nodes[id];
 }
 
+// Get pointer to the first neighbor in the custom linked list
 EdgeNode* Graph::getNeighbors(int id) const {
     if (!isValidNode(id)) {
         return nullptr;
@@ -55,8 +70,9 @@ EdgeNode* Graph::getNeighbors(int id) const {
     return adjList[id].getHead();
 }
 
-int Graph::findNodeByCode(const std::string& code) const {
-    for (int i = 0; i < capacity; ++i) {
+// Search for a node by its campus code (e.g. "E", "D1", "N3", "LIB")
+int Graph::findNodeByCode(const string& code) const {
+    for (int i = 0; i < capacity; i++) {
         if (nodes[i].id != -1 && nodes[i].code == code) {
             return i;
         }
@@ -64,6 +80,7 @@ int Graph::findNodeByCode(const std::string& code) const {
     return -1;
 }
 
+// Get the direct distance between two connected nodes
 double Graph::getEdgeDistance(int from, int to) const {
     if (!isValidNode(from) || !isValidNode(to)) {
         return -1.0;
@@ -75,6 +92,7 @@ double Graph::getEdgeDistance(int from, int to) const {
     return -1.0;
 }
 
+// Check connectivity between two nodes using Breadth-First Search (BFS) and custom Queue
 bool Graph::isConnectedBFS(int start, int target) const {
     if (!isValidNode(start) || !isValidNode(target)) {
         return false;
@@ -83,9 +101,12 @@ bool Graph::isConnectedBFS(int start, int target) const {
         return true;
     }
 
-    bool* visited = new bool[capacity]();
-    Queue queue;
+    bool* visited = new bool[capacity];
+    for (int i = 0; i < capacity; i++) {
+        visited[i] = false;
+    }
 
+    Queue queue;
     visited[start] = true;
     queue.enqueue(start);
 

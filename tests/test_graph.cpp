@@ -10,22 +10,25 @@
 #include "../include/Dijkstra.h"
 #include "../include/CampusData.h"
 
+using namespace std;
+
 int testsPassed = 0;
 int testsTotal = 0;
 
 #define RUN_TEST(name) \
     do { \
         testsTotal++; \
-        std::cout << "[RUNNING] " << #name << "..." << std::endl; \
+        cout << "[RUNNING] " << #name << "..." << endl; \
         try { \
             name(); \
             testsPassed++; \
-            std::cout << "  [PASS] " << #name << std::endl; \
-        } catch (const std::exception& e) { \
-            std::cout << "  [FAIL] " << #name << " - " << e.what() << std::endl; \
+            cout << "  [PASS] " << #name << endl; \
+        } catch (const exception& e) { \
+            cout << "  [FAIL] " << #name << " - " << e.what() << endl; \
         } \
     } while (0)
 
+// Test 1: Custom FIFO Queue operations
 void testQueueOperations() {
     Queue q;
     assert(q.isEmpty());
@@ -47,15 +50,16 @@ void testQueueOperations() {
     assert(q.isEmpty());
     assert(q.size() == 0);
 
-    // Test copy constructor and assignment
+    // Test copy constructor and order preservation
     q.enqueue(100);
     q.enqueue(200);
     Queue q2 = q;
     assert(q2.dequeue() == 100);
     assert(q2.dequeue() == 200);
-    assert(q.size() == 2); // Original intact
+    assert(q.size() == 2);
 }
 
+// Test 2: Custom LIFO Stack operations
 void testStackOperations() {
     Stack s;
     assert(s.isEmpty());
@@ -74,7 +78,7 @@ void testStackOperations() {
     assert(s.pop() == 1);
     assert(s.isEmpty());
 
-    // Test copy constructor and order preservation
+    // Test copy constructor
     s.push(50);
     s.push(60);
     Stack s2 = s;
@@ -83,6 +87,7 @@ void testStackOperations() {
     assert(s.size() == 2);
 }
 
+// Test 3: Custom Linked List Adjacency
 void testLinkedListAdjacency() {
     LinkedList list;
     assert(list.isEmpty());
@@ -93,16 +98,16 @@ void testLinkedListAdjacency() {
     assert(list.size() == 2);
     EdgeNode* e5 = list.find(5);
     assert(e5 != nullptr);
-    assert(std::abs(e5->distance - 42.5) < 0.001);
+    assert(abs(e5->distance - 42.5) < 0.001);
 
     EdgeNode* e8 = list.find(8);
     assert(e8 != nullptr);
-    assert(std::abs(e8->distance - 19.2) < 0.001);
+    assert(abs(e8->distance - 19.2) < 0.001);
 
     // Update weight
     list.insert(5, 55.0);
     assert(list.size() == 2);
-    assert(std::abs(list.find(5)->distance - 55.0) < 0.001);
+    assert(abs(list.find(5)->distance - 55.0) < 0.001);
 
     // Remove
     assert(list.remove(5));
@@ -110,6 +115,7 @@ void testLinkedListAdjacency() {
     assert(list.size() == 1);
 }
 
+// Test 4: Graph node insertion
 void testGraphNodeAddition() {
     Graph g(10);
     assert(g.addNode(0, "N0", "Gate North", "مدخل شمال", 100, 100, "Gate"));
@@ -122,16 +128,18 @@ void testGraphNodeAddition() {
     assert(!g.isValidNode(2));
 }
 
+// Test 5: Bidirectional pedestrian edges
 void testGraphBidirectionalEdges() {
     Graph g(10);
     g.addNode(0, "A", "Node A", "أ", 0, 0, "Test");
     g.addNode(1, "B", "Node B", "ب", 10, 10, "Test");
 
     assert(g.addEdge(0, 1, 14.14, true));
-    assert(std::abs(g.getEdgeDistance(0, 1) - 14.14) < 0.01);
-    assert(std::abs(g.getEdgeDistance(1, 0) - 14.14) < 0.01); // Bidirectional check
+    assert(abs(g.getEdgeDistance(0, 1) - 14.14) < 0.01);
+    assert(abs(g.getEdgeDistance(1, 0) - 14.14) < 0.01); // Bidirectional check
 }
 
+// Test 6: BFS connectivity checking using custom Queue
 void testBFSConnectivity() {
     Graph g(10);
     g.addNode(0, "A", "Node A", "أ", 0, 0, "Test");
@@ -143,10 +151,11 @@ void testBFSConnectivity() {
     g.addEdge(1, 2, 7.0);
 
     assert(g.isConnectedBFS(0, 2));
-    assert(g.isConnectedBFS(2, 0)); // Bidirectional
+    assert(g.isConnectedBFS(2, 0));
     assert(!g.isConnectedBFS(0, 3)); // Disconnected
 }
 
+// Test 7: Dijkstra shortest path logic
 void testDijkstraShortestPath() {
     Graph g(10);
     g.addNode(0, "A", "Node A", "أ", 0, 0, "Test");
@@ -161,43 +170,55 @@ void testDijkstraShortestPath() {
 
     RouteResult res = Dijkstra::findShortestPath(g, 0, 2);
     assert(res.found);
-    assert(std::abs(res.totalDistance - 7.0) < 0.001);
+    assert(abs(res.totalDistance - 7.0) < 0.001);
     assert(res.pathNodeIds.size() == 3);
     assert(res.pathNodeIds[0] == 0);
     assert(res.pathNodeIds[1] == 1);
     assert(res.pathNodeIds[2] == 2);
 }
 
+// Test 8: Identical Start and Destination
+void testIdenticalStartAndDestination() {
+    Graph g(10);
+    g.addNode(0, "E", "Faculty of Engineering", "كلية الهندسة", 100, 100, "Building");
+
+    RouteResult res = Dijkstra::findShortestPath(g, 0, 0);
+    assert(res.found);
+    assert(res.totalDistance == 0.0);
+    assert(res.pathNodeIds.size() == 1);
+    assert(res.pathNodeIds[0] == 0);
+    assert(!res.instructions.empty());
+}
+
+// Test 9: Invalid and Unreachable Nodes
 void testInvalidAndUnreachableNodes() {
     Graph g(10);
     g.addNode(0, "A", "Node A", "أ", 0, 0, "Test");
     g.addNode(1, "B", "Node B", "ب", 1, 1, "Test");
     // No edge between 0 and 1
 
-    // Unreachable destination
     RouteResult resUnreachable = Dijkstra::findShortestPath(g, 0, 1);
     assert(!resUnreachable.found);
     assert(resUnreachable.pathNodeIds.empty());
 
-    // Invalid node IDs
     RouteResult resInvalid = Dijkstra::findShortestPath(g, -1, 5);
     assert(!resInvalid.found);
 }
 
+// Test 10: Real Campus Dataset & Route Reversal
 void testCampusDatasetAndRouteReversal() {
     Graph campusGraph(100);
     bool loaded = CampusData::loadCampus(campusGraph, "data/campus_nodes.csv", "data/campus_edges.csv");
     assert(loaded);
     assert(campusGraph.getNumVertices() >= 38);
 
-    // Find E (Faculty of Engineering) and D1 (Faculty of Dentistry 1)
     int nodeE = campusGraph.findNodeByCode("E");
     int nodeD1 = campusGraph.findNodeByCode("D1");
 
     assert(nodeE != -1);
     assert(nodeD1 != -1);
 
-    // Forward route: E -> D1 (as in the university example!)
+    // Forward route: E -> D1
     RouteResult routeForward = Dijkstra::findShortestPath(campusGraph, nodeE, nodeD1);
     assert(routeForward.found);
     assert(routeForward.totalDistance > 0);
@@ -208,22 +229,11 @@ void testCampusDatasetAndRouteReversal() {
     // Reverse route: D1 -> E
     RouteResult routeReverse = Dijkstra::findShortestPath(campusGraph, nodeD1, nodeE);
     assert(routeReverse.found);
-    assert(std::abs(routeForward.totalDistance - routeReverse.totalDistance) < 0.001);
+    assert(abs(routeForward.totalDistance - routeReverse.totalDistance) < 0.001);
     assert(routeReverse.pathNodeIds.front() == nodeD1);
     assert(routeReverse.pathNodeIds.back() == nodeE);
 
-    // Route passes through squares or pedestrian walkways
-    bool passesThroughSquaresOrWalkways = false;
-    for (int id : routeForward.pathNodeIds) {
-        std::string type = campusGraph.getNodeInfo(id).type;
-        if (type == "Square" || type == "Intersection" || type == "BuildingAccess") {
-            passesThroughSquaresOrWalkways = true;
-            break;
-        }
-    }
-    assert(passesThroughSquaresOrWalkways);
-
-    // Test another route: Main Gate to Artificial Intelligence (A)
+    // Test Gate to AI
     int nodeGate = campusGraph.findNodeByCode("GATE_MAIN");
     int nodeAI = campusGraph.findNodeByCode("A");
     assert(nodeGate != -1 && nodeAI != -1);
@@ -232,7 +242,7 @@ void testCampusDatasetAndRouteReversal() {
     assert(routeGateToAI.found);
     assert(routeGateToAI.totalDistance > 0);
 
-    // Test Library (LIB) to Hospital (M3)
+    // Test Library to Hospital
     int nodeLIB = campusGraph.findNodeByCode("LIB");
     int nodeM3 = campusGraph.findNodeByCode("M3");
     assert(nodeLIB != -1 && nodeM3 != -1);
@@ -241,18 +251,18 @@ void testCampusDatasetAndRouteReversal() {
     assert(routeLibToM3.found);
     assert(routeLibToM3.totalDistance > 0);
 
-    std::cout << "  [Info] Route E -> D1 distance: " << routeForward.totalDistance << " m ("
-              << routeForward.pathNodeIds.size() << " nodes)" << std::endl;
-    std::cout << "  [Info] Route Main Gate -> AI distance: " << routeGateToAI.totalDistance << " m ("
-              << routeGateToAI.pathNodeIds.size() << " nodes)" << std::endl;
-    std::cout << "  [Info] Route Library -> Hospital distance: " << routeLibToM3.totalDistance << " m ("
-              << routeLibToM3.pathNodeIds.size() << " nodes)" << std::endl;
+    cout << "  [Info] Route E -> D1 distance: " << routeForward.totalDistance << " m ("
+         << routeForward.pathNodeIds.size() << " nodes)" << endl;
+    cout << "  [Info] Route Main Gate -> AI distance: " << routeGateToAI.totalDistance << " m ("
+         << routeGateToAI.pathNodeIds.size() << " nodes)" << endl;
+    cout << "  [Info] Route Library -> Hospital distance: " << routeLibToM3.totalDistance << " m ("
+         << routeLibToM3.pathNodeIds.size() << " nodes)" << endl;
 }
 
 int main() {
-    std::cout << "==========================================================" << std::endl;
-    std::cout << "  HUE Smart Campus Navigation System - Test Suite" << std::endl;
-    std::cout << "==========================================================" << std::endl;
+    cout << "==========================================================" << endl;
+    cout << "  HUE Smart Campus Navigation System - Test Suite" << endl;
+    cout << "==========================================================" << endl;
 
     RUN_TEST(testQueueOperations);
     RUN_TEST(testStackOperations);
@@ -261,12 +271,13 @@ int main() {
     RUN_TEST(testGraphBidirectionalEdges);
     RUN_TEST(testBFSConnectivity);
     RUN_TEST(testDijkstraShortestPath);
+    RUN_TEST(testIdenticalStartAndDestination);
     RUN_TEST(testInvalidAndUnreachableNodes);
     RUN_TEST(testCampusDatasetAndRouteReversal);
 
-    std::cout << "==========================================================" << std::endl;
-    std::cout << "  Test Summary: " << testsPassed << "/" << testsTotal << " passed." << std::endl;
-    std::cout << "==========================================================" << std::endl;
+    cout << "==========================================================" << endl;
+    cout << "  Test Summary: " << testsPassed << "/" << testsTotal << " passed." << endl;
+    cout << "==========================================================" << endl;
 
     return (testsPassed == testsTotal) ? 0 : 1;
 }

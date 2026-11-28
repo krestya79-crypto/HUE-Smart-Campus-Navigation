@@ -1,15 +1,19 @@
 #include "../include/MainWindow.h"
 #include "../include/CampusData.h"
+#include <iostream>
 #include <sstream>
 #include <iomanip>
 #include <cmath>
-#include <iostream>
+#include <string>
+#include <vector>
+
+using namespace std;
 
 #pragma comment(lib, "gdiplus.lib")
 #pragma comment(lib, "comctl32.lib")
 #pragma comment(lib, "msimg32.lib")
 
-// Control IDs
+// Control Identifiers
 enum ControlId {
     ID_COMBO_START = 101,
     ID_COMBO_DEST,
@@ -19,10 +23,11 @@ enum ControlId {
     ID_LIST_INSTRUCTIONS
 };
 
-static std::wstring ToWide(const std::string& str) {
+// Helper function to convert std::string to std::wstring for Win32 GUI
+static wstring toWide(const string& str) {
     if (str.empty()) return L"";
     int size = MultiByteToWideChar(CP_UTF8, 0, &str[0], (int)str.size(), NULL, 0);
-    std::wstring wstr(size, 0);
+    wstring wstr(size, 0);
     MultiByteToWideChar(CP_UTF8, 0, &str[0], (int)str.size(), &wstr[0], size);
     return wstr;
 }
@@ -50,12 +55,12 @@ MainWindow::MainWindow()
 
     m_mapRect = {0, 0, 0, 0};
 
-    // Navy & Modern Academic Theme Colors
-    m_colorNavy = RGB(13, 27, 42);         // #0D1B2A
-    m_colorDarkPanel = RGB(27, 38, 59);    // #1B263B
-    m_colorCardBg = RGB(33, 47, 69);       // #212F45
+    // Color theme
+    m_colorNavy = RGB(13, 27, 42);          // #0D1B2A
+    m_colorDarkPanel = RGB(27, 38, 59);     // #1B263B
+    m_colorCardBg = RGB(33, 47, 69);        // #212F45
     m_colorAccentPurple = RGB(157, 78, 221);// #9D4EDD
-    m_colorCyan = RGB(0, 229, 255);        // #00E5FF
+    m_colorCyan = RGB(0, 229, 255);         // #00E5FF
     m_colorWhite = RGB(245, 247, 250);
 
     m_fontTitle = CreateFontW(18, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE,
@@ -68,7 +73,7 @@ MainWindow::MainWindow()
                              DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
                              CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
 
-    // Initialize GDI+
+    // Initialize GDI+ for graphics
     Gdiplus::GdiplusStartupInput gdiplusStartupInput;
     Gdiplus::GdiplusStartup(&m_gdiplusToken, &gdiplusStartupInput, NULL);
 }
@@ -87,30 +92,29 @@ MainWindow::~MainWindow() {
 }
 
 bool MainWindow::Initialize(HINSTANCE hInstance, int nCmdShow) {
+    (void)nCmdShow;
     m_hInstance = hInstance;
 
-    // Load graph data
-    std::string nodesPath = CampusData::resolveFilePath("data/campus_nodes.csv");
-    std::string edgesPath = CampusData::resolveFilePath("data/campus_edges.csv");
+    // Load campus graph data from CSV
+    string nodesPath = CampusData::resolveFilePath("data/campus_nodes.csv");
+    string edgesPath = CampusData::resolveFilePath("data/campus_edges.csv");
     if (!CampusData::loadCampus(m_campusGraph, nodesPath, edgesPath)) {
-        MessageBoxW(NULL, L"Failed to load campus graph data files (campus_nodes.csv / campus_edges.csv)!",
-                    L"Data Load Error", MB_ICONERROR);
+        MessageBoxW(NULL, L"Failed to load campus graph data files!", L"Error", MB_ICONERROR);
         return false;
     }
 
     // Load map image
-    std::string mapPath = CampusData::resolveFilePath("assets/campus_map.png");
-    std::wstring wMapPath = ToWide(mapPath);
+    string mapPath = CampusData::resolveFilePath("assets/campus_map.png");
+    wstring wMapPath = toWide(mapPath);
     m_mapImage = new Gdiplus::Bitmap(wMapPath.c_str());
     if (m_mapImage->GetLastStatus() != Gdiplus::Ok) {
-        // Fallback to local file in current folder
         delete m_mapImage;
         m_mapImage = new Gdiplus::Bitmap(L"Smart Campus Graph Navigation Map.png");
     }
 
     // Load logo image
-    std::string logoPath = CampusData::resolveFilePath("assets/university_logo.png");
-    std::wstring wLogoPath = ToWide(logoPath);
+    string logoPath = CampusData::resolveFilePath("assets/university_logo.png");
+    wstring wLogoPath = toWide(logoPath);
     m_logoImage = new Gdiplus::Bitmap(wLogoPath.c_str());
 
     // Register Window Class
@@ -123,11 +127,9 @@ bool MainWindow::Initialize(HINSTANCE hInstance, int nCmdShow) {
     wc.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
     wc.lpszClassName = L"HUESmartCampusNavWindowClass";
 
-    if (!RegisterClassExW(&wc)) {
-        return false;
-    }
+    RegisterClassExW(&wc);
 
-    // Window size: 1400 x 860 centered
+    // Window size
     int screenW = GetSystemMetrics(SM_CXSCREEN);
     int screenH = GetSystemMetrics(SM_CYSCREEN);
     int winW = (screenW > 1440) ? 1400 : (screenW - 60);
@@ -149,7 +151,7 @@ bool MainWindow::Initialize(HINSTANCE hInstance, int nCmdShow) {
     CreateControls();
     PopulateLocationCombos();
 
-    // Default selection: E (Engineering) -> D1 (Dentistry 1) as in official prompt example
+    // Default route: Faculty of Engineering (E) -> Faculty of Dentistry 1 (D1)
     int defaultStart = m_campusGraph.findNodeByCode("E");
     int defaultDest = m_campusGraph.findNodeByCode("D1");
     if (defaultStart != -1) SelectStart(defaultStart);
@@ -232,8 +234,8 @@ void MainWindow::PopulateLocationCombos() {
 
     for (int id : m_selectableIds) {
         const NodeInfo& info = m_campusGraph.getNodeInfo(id);
-        std::string label = "[" + info.code + "] " + info.nameEn;
-        std::wstring wLabel = ToWide(label);
+        string label = "[" + info.code + "] " + info.nameEn;
+        wstring wLabel = toWide(label);
 
         LRESULT idxStart = SendMessageW(m_comboStart, CB_ADDSTRING, 0, (LPARAM)wLabel.c_str());
         SendMessage(m_comboStart, CB_SETITEMDATA, idxStart, (LPARAM)id);
@@ -245,7 +247,7 @@ void MainWindow::PopulateLocationCombos() {
 
 void MainWindow::SelectStart(int nodeId) {
     m_selectedStartId = nodeId;
-    for (int i = 0; i < (int)m_selectableIds.size(); ++i) {
+    for (size_t i = 0; i < m_selectableIds.size(); i++) {
         if (m_selectableIds[i] == nodeId) {
             SendMessage(m_comboStart, CB_SETCURSEL, i, 0);
             break;
@@ -255,7 +257,7 @@ void MainWindow::SelectStart(int nodeId) {
 
 void MainWindow::SelectDest(int nodeId) {
     m_selectedDestId = nodeId;
-    for (int i = 0; i < (int)m_selectableIds.size(); ++i) {
+    for (size_t i = 0; i < m_selectableIds.size(); i++) {
         if (m_selectableIds[i] == nodeId) {
             SendMessage(m_comboDest, CB_SETCURSEL, i, 0);
             break;
@@ -291,7 +293,7 @@ void MainWindow::CalculateRoute() {
         SendMessageW(m_listInstructions, LB_ADDSTRING, 0, (LPARAM)L"No pedestrian route found between selected points.");
     } else {
         for (const auto& step : m_currentRoute.instructions) {
-            std::wstring wStep = ToWide(step);
+            wstring wStep = toWide(step);
             SendMessageW(m_listInstructions, LB_ADDSTRING, 0, (LPARAM)wStep.c_str());
         }
     }
@@ -336,7 +338,7 @@ void MainWindow::UpdateMapTransform(int clientWidth, int clientHeight) {
     m_mapOffsetX = m_sidebarWidth + (mapAreaW - renderedW) / 2.0;
     m_mapOffsetY = (mapAreaH - renderedH) / 2.0;
 
-    // Reposition Instructions ListBox to match window height dynamically
+    // Reposition list dynamically
     int ctrlX = 20;
     int ctrlW = m_sidebarWidth - 40;
     int listH = clientHeight - 440;
@@ -368,7 +370,7 @@ int MainWindow::FindNodeAtScreenPos(int screenX, int screenY, int hitRadius) con
     double mapX, mapY;
     ScreenToMap(screenX, screenY, mapX, mapY);
 
-    for (int i = 0; i < m_campusGraph.getCapacity(); ++i) {
+    for (int i = 0; i < m_campusGraph.getCapacity(); i++) {
         if (m_campusGraph.isValidNode(i)) {
             const NodeInfo& info = m_campusGraph.getNodeInfo(i);
             double dx = info.x - mapX;
@@ -384,18 +386,17 @@ int MainWindow::FindNodeAtScreenPos(int screenX, int screenY, int hitRadius) con
 }
 
 void MainWindow::Render(HDC hdc, int width, int height) {
-    // Create double-buffer memory DC
+    // Memory DC for double-buffering
     HDC memDC = CreateCompatibleDC(hdc);
     HBITMAP memBitmap = CreateCompatibleBitmap(hdc, width, height);
     HBITMAP oldBitmap = (HBITMAP)SelectObject(memDC, memBitmap);
 
-    // GDI+ Graphics wrapper with antialiasing
     Gdiplus::Graphics g(memDC);
     g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
     g.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);
     g.SetTextRenderingHint(Gdiplus::TextRenderingHintClearTypeGridFit);
 
-    // Clear background
+    // Dark background
     Gdiplus::SolidBrush bgBrush(Gdiplus::Color(255, 10, 15, 25));
     g.FillRectangle(&bgBrush, 0, 0, width, height);
 
@@ -403,13 +404,12 @@ void MainWindow::Render(HDC hdc, int width, int height) {
     DrawMap(g);
     DrawRouteOverlay(g);
 
-    // Draw Sidebar & Controls background
+    // Draw Sidebar
     DrawSidebar(g, width, height);
 
-    // BitBlt memory DC to screen DC
+    // Blit to screen
     BitBlt(hdc, 0, 0, width, height, memDC, 0, 0, SRCCOPY);
 
-    // Cleanup
     SelectObject(memDC, oldBitmap);
     DeleteObject(memBitmap);
     DeleteDC(memDC);
@@ -417,24 +417,19 @@ void MainWindow::Render(HDC hdc, int width, int height) {
 
 void MainWindow::DrawSidebar(Gdiplus::Graphics& g, int width, int height) {
     (void)width;
-    // Sidebar background
     Gdiplus::SolidBrush sideBrush(Gdiplus::Color(255, 20, 28, 45));
     g.FillRectangle(&sideBrush, 0, 0, m_sidebarWidth, height);
 
-    // Subtle divider line
     Gdiplus::Pen divPen(Gdiplus::Color(255, 45, 60, 90), 1.5f);
-    g.DrawLine(&divPen, m_sidebarWidth, 0, m_sidebarWidth, height);
+    g.DrawLine(&divPen, (INT)m_sidebarWidth, 0, (INT)m_sidebarWidth, height);
 
-    // Header Area: University Title and Logo
     Gdiplus::SolidBrush headerBg(Gdiplus::Color(255, 13, 27, 42));
     g.FillRectangle(&headerBg, 0, 0, m_sidebarWidth, 110);
 
-    // Draw Logo
     if (m_logoImage && m_logoImage->GetLastStatus() == Gdiplus::Ok) {
         g.DrawImage(m_logoImage, 15, 15, 80, 80);
     }
 
-    // Title text
     Gdiplus::FontFamily fontFamily(L"Segoe UI");
     Gdiplus::Font titleFont(&fontFamily, 13, Gdiplus::FontStyleBold, Gdiplus::UnitPoint);
     Gdiplus::Font subFont(&fontFamily, 9, Gdiplus::FontStyleRegular, Gdiplus::UnitPoint);
@@ -447,23 +442,14 @@ void MainWindow::DrawSidebar(Gdiplus::Graphics& g, int width, int height) {
     Gdiplus::SolidBrush cyanBrush(Gdiplus::Color(255, 0, 229, 255));
     Gdiplus::SolidBrush grayBrush(Gdiplus::Color(255, 180, 195, 215));
 
-    Gdiplus::PointF titlePt(105.0f, 22.0f);
-    g.DrawString(L"HORUS UNIVERSITY", -1, &titleFont, titlePt, &goldBrush);
+    g.DrawString(L"HORUS UNIVERSITY", -1, &titleFont, Gdiplus::PointF(105.0f, 22.0f), &goldBrush);
+    g.DrawString(L"Smart Campus Navigation", -1, &titleFont, Gdiplus::PointF(105.0f, 46.0f), &whiteBrush);
+    g.DrawString(L"جامعة حورس - نظام الملاحة الذكي", -1, &subFont, Gdiplus::PointF(105.0f, 70.0f), &grayBrush);
 
-    Gdiplus::PointF subPt(105.0f, 46.0f);
-    g.DrawString(L"Smart Campus Navigation", -1, &titleFont, subPt, &whiteBrush);
+    g.DrawString(L"Start Location (نقطة البداية):", -1, &labelFont, Gdiplus::PointF(20.0f, 132.0f), &cyanBrush);
+    g.DrawString(L"Destination (الوجهة):", -1, &labelFont, Gdiplus::PointF(20.0f, 192.0f), &goldBrush);
 
-    Gdiplus::PointF arPt(105.0f, 70.0f);
-    g.DrawString(L"جامعة حورس - نظام الملاحة الذكي", -1, &subFont, arPt, &grayBrush);
-
-    // Field Labels
-    Gdiplus::PointF startLblPt(20.0f, 132.0f);
-    g.DrawString(L"Start Location (نقطة البداية):", -1, &labelFont, startLblPt, &cyanBrush);
-
-    Gdiplus::PointF destLblPt(20.0f, 192.0f);
-    g.DrawString(L"Destination (الوجهة):", -1, &labelFont, destLblPt, &goldBrush);
-
-    // Metrics Card Background
+    // Metrics Card
     int cardX = 20;
     int cardY = 305;
     int cardW = m_sidebarWidth - 40;
@@ -475,39 +461,33 @@ void MainWindow::DrawSidebar(Gdiplus::Graphics& g, int width, int height) {
     Gdiplus::Pen cardBorder(Gdiplus::Color(255, 50, 75, 115), 1.0f);
     g.DrawRectangle(&cardBorder, cardX, cardY, cardW, cardH);
 
-    // Metrics Values
     if (m_currentRoute.found) {
-        std::wostringstream ssDist, ssTime, ssSteps;
-        ssDist << std::fixed << std::setprecision(1) << m_currentRoute.totalDistance << L" m";
-        
-        // Walking speed ~ 1.2 m/s -> minutes
+        wostringstream ssDist, ssTime, ssSteps;
+        ssDist << fixed << setprecision(1) << m_currentRoute.totalDistance << L" m";
+
         double minutes = m_currentRoute.totalDistance / 72.0;
-        if (minutes < 1.0) {
+        if (m_currentRoute.totalDistance == 0.0) {
+            ssTime << L"0 min";
+        } else if (minutes < 1.0) {
             ssTime << L"< 1 min";
         } else {
-            ssTime << std::fixed << std::setprecision(1) << minutes << L" min";
+            ssTime << fixed << setprecision(1) << minutes << L" min";
         }
         ssSteps << m_currentRoute.pathNodeIds.size() << L" nodes";
 
-        // Distance Column
         g.DrawString(L"DISTANCE", -1, &cardFont, Gdiplus::PointF(cardX + 15.0f, cardY + 12.0f), &grayBrush);
         g.DrawString(ssDist.str().c_str(), -1, &cardValFont, Gdiplus::PointF(cardX + 15.0f, cardY + 32.0f), &cyanBrush);
 
-        // Walking Time Column
         g.DrawString(L"WALK TIME", -1, &cardFont, Gdiplus::PointF(cardX + 130.0f, cardY + 12.0f), &grayBrush);
         g.DrawString(ssTime.str().c_str(), -1, &cardValFont, Gdiplus::PointF(cardX + 130.0f, cardY + 32.0f), &goldBrush);
 
-        // Path Nodes Column
         g.DrawString(L"WAYPOINTS", -1, &cardFont, Gdiplus::PointF(cardX + 240.0f, cardY + 12.0f), &grayBrush);
         g.DrawString(ssSteps.str().c_str(), -1, &cardValFont, Gdiplus::PointF(cardX + 240.0f, cardY + 32.0f), &whiteBrush);
     } else {
-        Gdiplus::PointF noRoutePt(cardX + 20.0f, cardY + 32.0f);
-        g.DrawString(L"No Active Route Selected", -1, &cardFont, noRoutePt, &grayBrush);
+        g.DrawString(L"No Active Route Selected", -1, &cardFont, Gdiplus::PointF(cardX + 20.0f, cardY + 32.0f), &grayBrush);
     }
 
-    // Instructions Panel Label
-    Gdiplus::PointF instLblPt(20.0f, 400.0f);
-    g.DrawString(L"Turn-by-Turn Route Guidance (مسار الرحلة):", -1, &labelFont, instLblPt, &whiteBrush);
+    g.DrawString(L"Turn-by-Turn Route Guidance (مسار الرحلة):", -1, &labelFont, Gdiplus::PointF(20.0f, 400.0f), &whiteBrush);
 }
 
 void MainWindow::DrawMap(Gdiplus::Graphics& g) {
@@ -523,12 +503,11 @@ void MainWindow::DrawMap(Gdiplus::Graphics& g) {
         (Gdiplus::REAL)(imgH * m_mapScale)
     );
 
-    // Draw the actual approved campus map without altering the original image
     g.DrawImage(m_mapImage, destRect, 0, 0, (Gdiplus::REAL)imgW, (Gdiplus::REAL)imgH, Gdiplus::UnitPixel);
 }
 
 void MainWindow::DrawRouteOverlay(Gdiplus::Graphics& g) {
-    // 1. Draw subtle node indicators for interactive landmarks
+    // Landmark indicators
     Gdiplus::SolidBrush normalNodeBrush(Gdiplus::Color(160, 0, 180, 216));
     Gdiplus::Pen normalNodePen(Gdiplus::Color(220, 255, 255, 255), 1.5f);
 
@@ -541,7 +520,7 @@ void MainWindow::DrawRouteOverlay(Gdiplus::Graphics& g) {
         g.DrawEllipse(&normalNodePen, pt.X - r, pt.Y - r, r * 2.0f, r * 2.0f);
     }
 
-    // 2. Draw Hover Effect
+    // Hover effect
     if (m_hoveredNodeId != -1 && m_campusGraph.isValidNode(m_hoveredNodeId)) {
         const NodeInfo& hoverInfo = m_campusGraph.getNodeInfo(m_hoveredNodeId);
         Gdiplus::PointF pt = MapToScreen(hoverInfo.x, hoverInfo.y);
@@ -552,8 +531,7 @@ void MainWindow::DrawRouteOverlay(Gdiplus::Graphics& g) {
         Gdiplus::SolidBrush hoverDot(Gdiplus::Color(255, 255, 215, 0));
         g.FillEllipse(&hoverDot, pt.X - 7.0f, pt.Y - 7.0f, 14.0f, 14.0f);
 
-        // Tooltip text
-        std::wstring tip = ToWide(hoverInfo.nameEn + " (" + hoverInfo.code + ")");
+        wstring tip = toWide(hoverInfo.nameEn + " (" + hoverInfo.code + ")");
         Gdiplus::FontFamily ff(L"Segoe UI");
         Gdiplus::Font tipFont(&ff, 10, Gdiplus::FontStyleBold, Gdiplus::UnitPoint);
 
@@ -574,22 +552,19 @@ void MainWindow::DrawRouteOverlay(Gdiplus::Graphics& g) {
         g.DrawString(tip.c_str(), -1, &tipFont, Gdiplus::PointF(boxX + 8.0f, boxY + 4.0f), &tipText);
     }
 
-    // 3. Draw Shortest Path Route
+    // Shortest Path Route
     if (m_currentRoute.found && m_currentRoute.pathNodeIds.size() >= 2) {
-        // Glowing route line:
-        // Layer 1: Outer glow
         Gdiplus::Pen glowPen(Gdiplus::Color(110, 157, 78, 221), 10.0f);
         glowPen.SetLineJoin(Gdiplus::LineJoinRound);
         glowPen.SetStartCap(Gdiplus::LineCapRound);
         glowPen.SetEndCap(Gdiplus::LineCapRound);
 
-        // Layer 2: Vibrant Cyan Core
         Gdiplus::Pen corePen(Gdiplus::Color(255, 0, 229, 255), 4.5f);
         corePen.SetLineJoin(Gdiplus::LineJoinRound);
         corePen.SetStartCap(Gdiplus::LineCapRound);
         corePen.SetEndCap(Gdiplus::LineCapRound);
 
-        for (size_t i = 0; i + 1 < m_currentRoute.pathNodeIds.size(); ++i) {
+        for (size_t i = 0; i + 1 < m_currentRoute.pathNodeIds.size(); i++) {
             int u = m_currentRoute.pathNodeIds[i];
             int v = m_currentRoute.pathNodeIds[i + 1];
 
@@ -603,11 +578,10 @@ void MainWindow::DrawRouteOverlay(Gdiplus::Graphics& g) {
             g.DrawLine(&corePen, ptU.X, ptU.Y, ptV.X, ptV.Y);
         }
 
-        // Waypoint Dots along route
         Gdiplus::SolidBrush wpBrush(Gdiplus::Color(255, 255, 255, 255));
         Gdiplus::Pen wpPen(Gdiplus::Color(255, 13, 27, 42), 2.0f);
 
-        for (size_t i = 1; i + 1 < m_currentRoute.pathNodeIds.size(); ++i) {
+        for (size_t i = 1; i + 1 < m_currentRoute.pathNodeIds.size(); i++) {
             int id = m_currentRoute.pathNodeIds[i];
             const NodeInfo& info = m_campusGraph.getNodeInfo(id);
             Gdiplus::PointF pt = MapToScreen(info.x, info.y);
@@ -617,23 +591,20 @@ void MainWindow::DrawRouteOverlay(Gdiplus::Graphics& g) {
         }
     }
 
-    // 4. Draw Start Beacon
+    // Start Beacon (Emerald Green)
     if (m_selectedStartId != -1 && m_campusGraph.isValidNode(m_selectedStartId)) {
         const NodeInfo& startInfo = m_campusGraph.getNodeInfo(m_selectedStartId);
         Gdiplus::PointF pt = MapToScreen(startInfo.x, startInfo.y);
 
-        // Outer pulsing aura
         Gdiplus::SolidBrush startAura(Gdiplus::Color(90, 46, 204, 113));
         g.FillEllipse(&startAura, pt.X - 18.0f, pt.Y - 18.0f, 36.0f, 36.0f);
 
-        // Inner solid badge
-        Gdiplus::SolidBrush startBrush(Gdiplus::Color(255, 46, 204, 113)); // Emerald green
+        Gdiplus::SolidBrush startBrush(Gdiplus::Color(255, 46, 204, 113));
         Gdiplus::Pen borderPen(Gdiplus::Color(255, 255, 255, 255), 2.5f);
         g.FillEllipse(&startBrush, pt.X - 9.0f, pt.Y - 9.0f, 18.0f, 18.0f);
         g.DrawEllipse(&borderPen, pt.X - 9.0f, pt.Y - 9.0f, 18.0f, 18.0f);
 
-        // Badge Text
-        std::wstring label = L"START: " + ToWide(startInfo.code);
+        wstring label = L"START: " + toWide(startInfo.code);
         Gdiplus::FontFamily ff(L"Segoe UI");
         Gdiplus::Font lblFont(&ff, 9.5f, Gdiplus::FontStyleBold, Gdiplus::UnitPoint);
         Gdiplus::SolidBrush textBg(Gdiplus::Color(230, 20, 80, 40));
@@ -650,23 +621,20 @@ void MainWindow::DrawRouteOverlay(Gdiplus::Graphics& g) {
         g.DrawString(label.c_str(), -1, &lblFont, Gdiplus::PointF(bx, by), &textBrush);
     }
 
-    // 5. Draw Destination Beacon
+    // Destination Beacon (Crimson Red)
     if (m_selectedDestId != -1 && m_campusGraph.isValidNode(m_selectedDestId)) {
         const NodeInfo& destInfo = m_campusGraph.getNodeInfo(m_selectedDestId);
         Gdiplus::PointF pt = MapToScreen(destInfo.x, destInfo.y);
 
-        // Outer aura
         Gdiplus::SolidBrush destAura(Gdiplus::Color(90, 231, 76, 60));
         g.FillEllipse(&destAura, pt.X - 18.0f, pt.Y - 18.0f, 36.0f, 36.0f);
 
-        // Inner solid badge
-        Gdiplus::SolidBrush destBrush(Gdiplus::Color(255, 231, 76, 60)); // Crimson
+        Gdiplus::SolidBrush destBrush(Gdiplus::Color(255, 231, 76, 60));
         Gdiplus::Pen borderPen(Gdiplus::Color(255, 255, 255, 255), 2.5f);
         g.FillEllipse(&destBrush, pt.X - 9.0f, pt.Y - 9.0f, 18.0f, 18.0f);
         g.DrawEllipse(&borderPen, pt.X - 9.0f, pt.Y - 9.0f, 18.0f, 18.0f);
 
-        // Badge Text
-        std::wstring label = L"DEST: " + ToWide(destInfo.code);
+        wstring label = L"DEST: " + toWide(destInfo.code);
         Gdiplus::FontFamily ff(L"Segoe UI");
         Gdiplus::Font lblFont(&ff, 9.5f, Gdiplus::FontStyleBold, Gdiplus::UnitPoint);
         Gdiplus::SolidBrush textBg(Gdiplus::Color(230, 90, 20, 20));
@@ -712,7 +680,7 @@ LRESULT MainWindow::HandleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
         }
 
         case WM_ERASEBKGND:
-            return 1; // Prevent flicker; double-buffered in WM_PAINT
+            return 1; // Double buffered in WM_PAINT
 
         case WM_PAINT: {
             PAINTSTRUCT ps;
@@ -781,10 +749,9 @@ LRESULT MainWindow::HandleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
 
             int clickedId = FindNodeAtScreenPos(x, y);
             if (clickedId != -1) {
-                // If start is empty, set start; else if dest is empty, set dest; else reset start
                 if (m_selectedStartId == -1) {
                     SelectStart(clickedId);
-                } else if (m_selectedDestId == -1 && clickedId != m_selectedStartId) {
+                } else if (m_selectedDestId == -1) {
                     SelectDest(clickedId);
                     CalculateRoute();
                 } else {

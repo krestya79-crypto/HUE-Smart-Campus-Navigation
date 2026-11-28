@@ -6,7 +6,9 @@
 [![C++ WebAssembly](https://img.shields.io/badge/Engine-C%2B%2B%20WebAssembly%20%2B%20Dijkstra-purple)](https://krestya79-crypto.github.io/HUE-Smart-Campus-Navigation/)
 
 🌐 **Live Web App URL**: [https://krestya79-crypto.github.io/HUE-Smart-Campus-Navigation/](https://krestya79-crypto.github.io/HUE-Smart-Campus-Navigation/)  
-📦 **GitHub Repository**: [https://github.com/krestya79-crypto/HUE-Smart-Campus-Navigation](https://github.com/krestya79-crypto/HUE-Smart-Campus-Navigation)
+📦 **GitHub Repository**: [https://github.com/krestya79-crypto/HUE-Smart-Campus-Navigation](https://github.com/krestya79-crypto/HUE-Smart-Campus-Navigation)  
+📘 **C++ Code Explanation**: [CPP_EXPLANATION.md](./CPP_EXPLANATION.md)  
+🎓 **Viva & Defense Q&A Guide**: [VIVA_QUESTIONS.md](./VIVA_QUESTIONS.md)
 
 ---
 

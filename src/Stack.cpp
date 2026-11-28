@@ -1,15 +1,29 @@
 #include "../include/Stack.h"
+#include <stdexcept>
+#include <iostream>
 
-Stack::Stack() : topNode(nullptr), count(0) {}
+using namespace std;
 
+// Constructor: initialize empty stack with null top
+Stack::Stack() {
+    topNode = nullptr;
+    count = 0;
+}
+
+// Destructor: pop all nodes to clean up heap memory
 Stack::~Stack() {
     clear();
 }
 
-Stack::Stack(const Stack& other) : topNode(nullptr), count(0) {
-    if (other.topNode == nullptr) return;
+// Copy Constructor: deep copy preserving stack order
+Stack::Stack(const Stack& other) {
+    topNode = nullptr;
+    count = 0;
+    if (other.topNode == nullptr) {
+        return;
+    }
 
-    // Temporary stack to preserve original order
+    // Use a temporary stack to maintain the original order
     Stack temp;
     StackNode* curr = other.topNode;
     while (curr != nullptr) {
@@ -22,12 +36,15 @@ Stack::Stack(const Stack& other) : topNode(nullptr), count(0) {
     }
 }
 
+// Assignment Operator: safely copies from another stack
 Stack& Stack::operator=(const Stack& other) {
     if (this == &other) {
         return *this;
     }
     clear();
-    if (other.topNode == nullptr) return *this;
+    if (other.topNode == nullptr) {
+        return *this;
+    }
 
     Stack temp;
     StackNode* curr = other.topNode;
@@ -42,15 +59,17 @@ Stack& Stack::operator=(const Stack& other) {
     return *this;
 }
 
+// Push: add new item to the top of the stack (O(1))
 void Stack::push(int value) {
     StackNode* newNode = new StackNode(value, topNode);
     topNode = newNode;
     count++;
 }
 
+// Pop: remove and return the top item (O(1))
 int Stack::pop() {
     if (isEmpty()) {
-        throw std::runtime_error("Cannot pop from empty stack.");
+        throw runtime_error("Stack is empty. Cannot pop.");
     }
 
     StackNode* temp = topNode;
@@ -61,13 +80,15 @@ int Stack::pop() {
     return value;
 }
 
+// Peek: view top item without popping
 int Stack::peek() const {
     if (isEmpty()) {
-        throw std::runtime_error("Cannot peek into empty stack.");
+        throw runtime_error("Stack is empty. Cannot peek.");
     }
     return topNode->data;
 }
 
+// Clear: pop everything until empty
 void Stack::clear() {
     while (!isEmpty()) {
         pop();

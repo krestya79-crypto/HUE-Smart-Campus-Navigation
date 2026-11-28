@@ -305,6 +305,17 @@
     // Shortest Path Engine (Dijkstra without Heap)
     // -------------------------------------------------------------
     function calculateShortestPath(startId, destId) {
+      if (startId === destId) {
+        const node = nodeById[startId];
+        return {
+          found: true,
+          totalDistance: 0.0,
+          path: [startId],
+          instructions: [`You are already at your destination: ${node.nameEn} (${node.code})`],
+          engine: "Direct (Zero Distance)"
+        };
+      }
+
       // 1. Try WebAssembly module if compiled and available
       if (window.wasmCalculateRoute) {
         try {
