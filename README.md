@@ -1,7 +1,12 @@
 # Smart Campus Navigation System – Horus University (HUE)
 **جامعة حورس - نظام الملاحة والتوجيه الذكي داخل الحرم الجامعي**
 
-An advanced, university-level C++ software engineering and Data Structures capstone project developed for **Horus University in Egypt (HUE)**. The system provides an interactive, high-performance graphical campus navigation system based directly on the approved official Horus University campus graph model.
+[![GitHub Pages Deployment](https://github.com/krestya79-crypto/HUE-Smart-Campus-Navigation/actions/workflows/deploy.yml/badge.svg)](https://github.com/krestya79-crypto/HUE-Smart-Campus-Navigation/actions/workflows/deploy.yml)
+[![Live Web Application](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-blue?style=flat&logo=github)](https://krestya79-crypto.github.io/HUE-Smart-Campus-Navigation/)
+[![C++ WebAssembly](https://img.shields.io/badge/Engine-C%2B%2B%20WebAssembly%20%2B%20Dijkstra-purple)](https://krestya79-crypto.github.io/HUE-Smart-Campus-Navigation/)
+
+🌐 **Live Web App URL**: [https://krestya79-crypto.github.io/HUE-Smart-Campus-Navigation/](https://krestya79-crypto.github.io/HUE-Smart-Campus-Navigation/)  
+📦 **GitHub Repository**: [https://github.com/krestya79-crypto/HUE-Smart-Campus-Navigation](https://github.com/krestya79-crypto/HUE-Smart-Campus-Navigation)
 
 ---
 
