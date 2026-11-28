@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0D1B2A">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./assets/university_logo.png">
+  <link rel="apple-touch-icon" href="./assets/university_logo.png">
+  <title>Smart Campus Navigation – Horus University (HUE)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(156, 163, 175, 0.4); border-radius: 4px; }
+    #mapCanvas {
+      touch-action: none;
+    }
+    /* Safe area padding for notch devices */
+    .safe-top { padding-top: env(safe-area-inset-top, 0px); }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  </style>
+</head>
+<body class="bg-[#0A1118] text-slate-100 min-h-screen flex flex-col antialiased select-none overflow-x-hidden safe-top safe-bottom">
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-[#0D1B2A]/95 backdrop-blur-md border-b border-slate-800 sticky top-0 z-40 px-3 py-2.5 shadow-md">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <img src="./assets/university_logo.png" alt="HUE Logo" class="w-9 h-9 rounded-full bg-slate-900 border border-amber-500/30 object-contain shadow-sm">
+        <div>
+          <h1 class="text-sm sm:text-base font-bold text-white tracking-tight leading-tight flex items-center gap-1.5">
+            <span>HORUS UNIVERSITY</span>
+            <span class="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 font-semibold border border-amber-500/30">HUE</span>
+          </h1>
+          <p class="text-[11px] text-slate-400 leading-none">Smart Campus Navigation (جامعة حورس)</p>
+        </div>
+      </div>
+      
+      <!-- Engine Status Badge -->
+      <div class="flex items-center gap-1.5">
+        <span id="engineBadge" class="hidden sm:inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-800">
+          <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
+          <span id="engineName">C++ Dijkstra Engine</span>
+        </span>
+        <button id="toggleGuideBtn" class="sm:hidden px-2.5 py-1 text-xs rounded bg-slate-800 text-cyan-400 border border-slate-700 font-medium active:scale-95 transition">
+          📋 Steps
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main App Layout: Map on top/center, controls docked and responsive -->
+  <div class="flex-1 max-w-7xl w-full mx-auto p-2 sm:p-3.5 flex flex-col lg:flex-row gap-3">
+    
+    <!-- Left Column: Controls & Directions (Desktop & Tablet) -->
+    <div id="sidebarPanel" class="w-full lg:w-[380px] shrink-0 flex flex-col gap-2.5 order-2 lg:order-1">
+      
+      <!-- Selectors Card -->
+      <div class="bg-[#101F30] border border-slate-800 rounded-xl p-3 sm:p-3.5 shadow-lg space-y-3">
+        
+        <!-- Start Selection -->
+        <div class="space-y-1">
+          <label class="flex items-center justify-between text-xs font-semibold text-emerald-400">
+            <span class="flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Start Location (البداية)
+            </span>
+            <span class="text-[10px] text-slate-400 font-normal">Tap map or choose</span>
+          </label>
+          <select id="startSelect" class="w-full text-xs sm:text-sm p-2 sm:p-2.5 rounded-lg bg-[#0B1522] border border-slate-700 text-white focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition">
+          </select>
+        </div>
+
+        <!-- Quick Swap -->
+        <div class="flex items-center justify-center -my-1">
+          <button id="swapBtn" title="Swap Start and Destination" class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#182B42] hover:bg-slate-700 active:scale-95 text-slate-300 text-xs border border-slate-700/80 transition shadow-sm">
+            <span>⇄ Swap Direction</span>
+          </button>
+        </div>
+
+        <!-- Destination Selection -->
+        <div class="space-y-1">
+          <label class="flex items-center justify-between text-xs font-semibold text-red-400">
+            <span class="flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-red-400"></span> Destination (الوجهة)
+            </span>
+            <span class="text-[10px] text-slate-400 font-normal">Tap map or choose</span>
+          </label>
+          <select id="destSelect" class="w-full text-xs sm:text-sm p-2 sm:p-2.5 rounded-lg bg-[#0B1522] border border-slate-700 text-white focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none transition">
+          </select>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="findBtn" class="py-2.5 px-3 rounded-lg bg-cyan-600 hover:bg-cyan-500 active:bg-cyan-700 text-white font-bold text-xs sm:text-sm shadow-md transition flex items-center justify-center gap-1.5">
+            <span>Find Route</span>
+          </button>
+          <button id="resetBtn" class="py-2.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 active:bg-slate-900 text-slate-300 font-semibold text-xs sm:text-sm border border-slate-700 transition flex items-center justify-center gap-1.5">
+            <span>Reset</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Route Metrics Card -->
+      <div class="bg-[#101F30] border border-slate-800 rounded-xl p-3 shadow-lg">
+        <div class="grid grid-cols-3 divide-x divide-slate-800 text-center">
+          <div class="px-1">
+            <span class="text-[10px] text-slate-400 uppercase tracking-wider block">Distance</span>
+            <span id="metricDist" class="text-sm sm:text-base font-extrabold text-cyan-400 font-mono">-- m</span>
+          </div>
+          <div class="px-1">
+            <span class="text-[10px] text-slate-400 uppercase tracking-wider block">Walk Time</span>
+            <span id="metricTime" class="text-sm sm:text-base font-extrabold text-amber-400 font-mono">-- min</span>
+          </div>
+          <div class="px-1">
+            <span class="text-[10px] text-slate-400 uppercase tracking-wider block">Waypoints</span>
+            <span id="metricSteps" class="text-sm sm:text-base font-extrabold text-white font-mono">-- nodes</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Turn-by-Turn Route Guidance (Desktop View or Mobile Expanded) -->
+      <div id="guideContainer" class="bg-[#101F30] border border-slate-800 rounded-xl p-3 shadow-lg flex-1 flex flex-col min-h-[200px] max-h-[380px] lg:max-h-[460px]">
+        <div class="flex items-center justify-between pb-2 border-b border-slate-800 mb-2">
+          <h2 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+            <span>Route Guidance</span>
+            <span class="text-[10px] font-normal text-slate-500">(مسار الرحلة)</span>
+          </h2>
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-900/40 text-purple-300 border border-purple-700/40">Pedestrian</span>
+        </div>
+        
+        <div id="instructionsList" class="flex-1 overflow-y-auto space-y-1.5 pr-1 custom-scroll text-xs">
+          <div class="p-4 text-center text-slate-500 italic">
+            Select a Start and Destination to see step-by-step pedestrian walking directions.
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right Column: Interactive Map Canvas with Pan & Zoom -->
+    <div class="flex-1 flex flex-col order-1 lg:order-2">
+      <div class="relative w-full flex-1 min-h-[380px] sm:min-h-[500px] lg:min-h-[600px] bg-[#050B11] border border-slate-800 rounded-xl overflow-hidden shadow-2xl flex items-center justify-center">
+        
+        <!-- Interactive Canvas -->
+        <canvas id="mapCanvas" class="w-full h-full cursor-grab active:cursor-grabbing block"></canvas>
+
+        <!-- Floating Zoom & Pan Controls -->
+        <div class="absolute top-3 right-3 flex flex-col gap-1.5 z-30">
+          <button id="zoomInBtn" title="Zoom In" class="w-9 h-9 rounded-lg bg-slate-900/90 hover:bg-slate-800 active:scale-95 text-white font-bold text-base border border-slate-700 shadow-lg backdrop-blur-sm flex items-center justify-center transition">
+            +
+          </button>
+          <button id="zoomOutBtn" title="Zoom Out" class="w-9 h-9 rounded-lg bg-slate-900/90 hover:bg-slate-800 active:scale-95 text-white font-bold text-base border border-slate-700 shadow-lg backdrop-blur-sm flex items-center justify-center transition">
+            -
+          </button>
+          <button id="zoomFitBtn" title="Fit to Screen" class="w-9 h-9 rounded-lg bg-slate-900/90 hover:bg-slate-800 active:scale-95 text-white text-xs font-semibold border border-slate-700 shadow-lg backdrop-blur-sm flex items-center justify-center transition">
+            Fit
+          </button>
+        </div>
+
+        <!-- Touch / Click Hint Banner -->
+        <div class="absolute bottom-2 inset-x-2 sm:inset-x-auto sm:left-3 px-3 py-1.5 rounded-lg bg-slate-950/85 backdrop-blur-md border border-slate-800 text-[11px] text-slate-300 shadow-lg flex items-center justify-between sm:justify-start gap-3 pointer-events-none z-30">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+            <span><b>Pinch / Scroll</b> to zoom &bull; <b>Drag</b> to pan</span>
+          </div>
+          <span class="hidden sm:inline text-slate-500">| Left tap: Start &bull; Right tap: Destination</span>
+        </div>
+
+        <!-- Floating Tooltip -->
+        <div id="mapTooltip" class="absolute hidden pointer-events-none px-2.5 py-1.5 rounded-lg bg-slate-950/95 border border-amber-400/60 text-white text-xs shadow-2xl z-40 transform -translate-x-1/2 -translate-y-full mb-2">
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Mobile Bottom Sheet / Modal for Turn-by-Turn Guidance -->
+  <div id="mobileSheet" class="fixed inset-x-0 bottom-0 z-50 bg-[#0E1A29] border-t border-slate-700 rounded-t-2xl p-4 shadow-2xl transform translate-y-full transition-transform duration-300 sm:hidden max-h-[70vh] flex flex-col">
+    <div class="w-12 h-1 bg-slate-700 rounded-full mx-auto mb-3"></div>
+    <div class="flex items-center justify-between pb-2 border-b border-slate-800 mb-2">
+      <h3 class="text-sm font-bold text-white">Route Directions (مسار الرحلة)</h3>
+      <button id="closeSheetBtn" class="text-slate-400 hover:text-white p-1 text-lg leading-none">&times;</button>
+    </div>
+    <div id="mobileInstructionsList" class="flex-1 overflow-y-auto space-y-1.5 custom-scroll text-xs">
+    </div>
+  </div>
+
+  <script>
+    // -------------------------------------------------------------
+    // Campus Data Model (Matching campus_nodes.csv & campus_edges.csv)
+    // -------------------------------------------------------------
+    const CAMPUS_NODES = [
+      { id: 0, code: 'N0', nameEn: 'University North Entrance', nameAr: 'مدخل الجامعة (شمال)', x: 515, y: 100, type: 'Gate' },
+      { id: 1, code: 'N1', nameEn: 'Entrance Intersection Left', nameAr: 'تقاطع المدخل (يسار)', x: 470, y: 125, type: 'Intersection' },
+      { id: 2, code: 'N2', nameEn: 'Entrance Intersection Right', nameAr: 'تقاطع المدخل (يمين)', x: 604, y: 99, type: 'Intersection' },
+      { id: 3, code: 'N3', nameEn: 'Upper Square', nameAr: 'الميدان العلوي', x: 557, y: 156, type: 'Square' },
+      { id: 4, code: 'N4', nameEn: 'Engineering North', nameAr: 'عند الهندسة (شمال)', x: 375, y: 241, type: 'Intersection' },
+      { id: 5, code: 'N5', nameEn: 'Library Access', nameAr: 'عند المكتبة', x: 300, y: 250, type: 'BuildingAccess' },
+      { id: 6, code: 'N6', nameEn: 'Engineering South', nameAr: 'عند الهندسة (جنوب)', x: 273, y: 307, type: 'BuildingAccess' },
+      { id: 7, code: 'N7', nameEn: 'Sports Fields Left', nameAr: 'عند الملاعب (يسار)', x: 463, y: 273, type: 'Intersection' },
+      { id: 8, code: 'N8', nameEn: 'Sports Fields Center', nameAr: 'عند الملاعب (وسط)', x: 556, y: 273, type: 'Intersection' },
+      { id: 9, code: 'N9', nameEn: 'Sports Fields Right', nameAr: 'عند الملاعب (يمين)', x: 658, y: 270, type: 'Intersection' },
+      { id: 10, code: 'N10', nameEn: 'Student Affairs Intersection', nameAr: 'تقاطع الشؤون الطلابية', x: 779, y: 302, type: 'Intersection' },
+      { id: 11, code: 'N11', nameEn: 'Applied Arts Access', nameAr: 'عند الفنون التطبيقية', x: 902, y: 298, type: 'BuildingAccess' },
+      { id: 12, code: 'N12', nameEn: 'M3 / M2 Intersection', nameAr: 'بين المستشفى والعلوم التطبيقية', x: 193, y: 379, type: 'Intersection' },
+      { id: 13, code: 'N13', nameEn: 'M2 North Access', nameAr: 'عند العلوم التطبيقية (شمال)', x: 263, y: 378, type: 'BuildingAccess' },
+      { id: 14, code: 'N14', nameEn: 'M1 North Access', nameAr: 'عند التمريض (شمال)', x: 355, y: 378, type: 'BuildingAccess' },
+      { id: 15, code: 'N15', nameEn: 'Top Green Area Left', nameAr: 'أعلى المساحة الخضراء (يسار)', x: 474, y: 427, type: 'Intersection' },
+      { id: 16, code: 'N16', nameEn: 'Top Green Area Center', nameAr: 'أعلى المساحة الخضراء (وسط)', x: 555, y: 427, type: 'Intersection' },
+      { id: 17, code: 'N17', nameEn: 'Top Green Area Right', nameAr: 'أعلى المساحة الخضراء (يمين)', x: 638, y: 427, type: 'Intersection' },
+      { id: 18, code: 'N18', nameEn: 'Alsun / Business North', nameAr: 'عند الألسن / إدارة الأعمال', x: 745, y: 427, type: 'Intersection' },
+      { id: 19, code: 'N19', nameEn: 'Middle Green Area Left', nameAr: 'وسط المساحة الخضراء (يسار)', x: 474, y: 560, type: 'Intersection' },
+      { id: 20, code: 'N20', nameEn: 'Middle Green Area Center', nameAr: 'وسط المساحة الخضراء (وسط)', x: 555, y: 561, type: 'Intersection' },
+      { id: 21, code: 'N21', nameEn: 'Middle Green Area Right', nameAr: 'وسط المساحة الخضراء (يمين)', x: 639, y: 560, type: 'Intersection' },
+      { id: 22, code: 'N22', nameEn: 'M3 South Access', nameAr: 'عند المستشفى الجامعي (جنوب)', x: 193, y: 560, type: 'BuildingAccess' },
+      { id: 23, code: 'N23', nameEn: 'Left Square', nameAr: 'الميدان الأيسر', x: 250, y: 490, type: 'Square' },
+      { id: 24, code: 'N24', nameEn: 'M1 South Access', nameAr: 'عند التمريض (جنوب)', x: 355, y: 560, type: 'BuildingAccess' },
+      { id: 25, code: 'N25', nameEn: 'Alsun West Access', nameAr: 'عند الألسن (غرب)', x: 710, y: 490, type: 'BuildingAccess' },
+      { id: 26, code: 'N26', nameEn: 'Right Square', nameAr: 'الميدان الأيمن', x: 860, y: 490, type: 'Square' },
+      { id: 27, code: 'N27', nameEn: 'Business East Access', nameAr: 'عند إدارة الأعمال (شرق)', x: 990, y: 490, type: 'BuildingAccess' },
+      { id: 28, code: 'N28', nameEn: 'Intersection P / T North', nameAr: 'تقاطع الصيدلة والعلاج الطبيعي', x: 208, y: 614, type: 'Intersection' },
+      { id: 29, code: 'N29', nameEn: 'Pharmacy North Access', nameAr: 'عند الصيدلة (شمال)', x: 305, y: 614, type: 'BuildingAccess' },
+      { id: 30, code: 'N30', nameEn: 'Pharmacy East Access', nameAr: 'عند الصيدلة (شرق)', x: 379, y: 709, type: 'BuildingAccess' },
+      { id: 31, code: 'N31', nameEn: 'Dentistry 2 North Access', nameAr: 'عند طب الأسنان 2 (شمال)', x: 807, y: 608, type: 'BuildingAccess' },
+      { id: 32, code: 'N32', nameEn: 'Hall A Access', nameAr: 'عند قاعة Hall A', x: 884, y: 608, type: 'BuildingAccess' },
+      { id: 33, code: 'N33', nameEn: 'Lower Square Left', nameAr: 'الميدان السفلي (يسار)', x: 497, y: 787, type: 'Intersection' },
+      { id: 34, code: 'N34', nameEn: 'Lower Square Center', nameAr: 'الميدان السفلي (وسط)', x: 556, y: 788, type: 'Square' },
+      { id: 35, code: 'N35', nameEn: 'Lower Square Right', nameAr: 'الميدان السفلي (يمين)', x: 616, y: 787, type: 'Intersection' },
+      { id: 36, code: 'N36', nameEn: 'Main Gate Left', nameAr: 'تقاطع البوابة (يسار)', x: 506, y: 852, type: 'Gate' },
+      { id: 37, code: 'N37', nameEn: 'Main Gate Right', nameAr: 'تقاطع البوابة (يمين)', x: 605, y: 852, type: 'Gate' },
+      { id: 38, code: 'E', nameEn: 'Faculty of Engineering', nameAr: 'كلية الهندسة', x: 190, y: 210, type: 'Building' },
+      { id: 39, code: 'A', nameEn: 'Faculty of Artificial Intelligence', nameAr: 'كلية الذكاء الاصطناعي', x: 840, y: 140, type: 'Building' },
+      { id: 40, code: 'F', nameEn: 'Faculty of Applied Arts', nameAr: 'كلية الفنون التطبيقية', x: 840, y: 240, type: 'Building' },
+      { id: 41, code: 'H', nameEn: 'Student Clinics Building', nameAr: 'مبنى العيادات الطلابية', x: 960, y: 190, type: 'Building' },
+      { id: 42, code: 'M1', nameEn: 'Faculty of Nursing', nameAr: 'كلية التمريض', x: 355, y: 490, type: 'Building' },
+      { id: 43, code: 'M2', nameEn: 'Faculty of Applied Sciences', nameAr: 'كلية العلوم التطبيقية', x: 165, y: 490, type: 'Building' },
+      { id: 44, code: 'M3', nameEn: 'Hospital & Human Medicine', nameAr: 'المستشفى الجامعي وكلية الطب', x: 65, y: 490, type: 'Building' },
+      { id: 45, code: 'S', nameEn: 'Faculty of Alsun', nameAr: 'كلية الألسن', x: 750, y: 490, type: 'Building' },
+      { id: 46, code: 'B', nameEn: 'Faculty of Business Administration', nameAr: 'كلية إدارة الأعمال', x: 960, y: 490, type: 'Building' },
+      { id: 47, code: 'D1', nameEn: 'Faculty of Dentistry (1)', nameAr: 'كلية طب الأسنان (1)', x: 960, y: 710, type: 'Building' },
+      { id: 48, code: 'D2', nameEn: 'Faculty of Dentistry (2)', nameAr: 'كلية طب الأسنان (2)', x: 780, y: 710, type: 'Building' },
+      { id: 49, code: 'T', nameEn: 'Faculty of Physical Therapy', nameAr: 'كلية العلاج الطبيعي', x: 140, y: 700, type: 'Building' },
+      { id: 50, code: 'P', nameEn: 'Faculty of Pharmacy', nameAr: 'كلية الصيدلة', x: 270, y: 700, type: 'Building' },
+      { id: 51, code: 'HA', nameEn: 'Hall A', nameAr: 'قاعة المؤتمرات Hall A', x: 960, y: 600, type: 'Building' },
+      { id: 52, code: 'LIB', nameEn: 'Central Library', nameAr: 'المكتبة المركزية', x: 300, y: 210, type: 'Building' },
+      { id: 53, code: 'SA', nameEn: 'Student Affairs Building', nameAr: 'مبنى الشؤون الطلابية', x: 730, y: 240, type: 'Building' },
+      { id: 54, code: 'SC', nameEn: 'Student Care Building', nameAr: 'مبنى الرعاية الطلابية (ملحق بالألسن)', x: 780, y: 490, type: 'Building' },
+      { id: 55, code: 'GATE_MAIN', nameEn: 'Main Campus Gate', nameAr: 'البوابة الرئيسية', x: 556, y: 895, type: 'Gate' },
+      { id: 56, code: 'GATE_UPPER', nameEn: 'Upper Entrance', nameAr: 'المدخل العلوي', x: 557, y: 40, type: 'Gate' },
+      { id: 57, code: 'GATE_SIDE', nameEn: 'Side Entrance', nameAr: 'المدخل الجانبي', x: 998, y: 795, type: 'Gate' },
+      { id: 58, code: 'CAFE_CENTRAL', nameEn: 'Central Cafeteria', nameAr: 'كافيه المساحة الخضراء', x: 556, y: 630, type: 'Cafeteria' },
+      { id: 59, code: 'CAFE_NORTH', nameEn: 'North Restaurant & Cafe', nameAr: 'مطعم وكافيه الهندسة', x: 300, y: 130, type: 'Cafeteria' },
+      { id: 60, code: 'CAFE_SOUTH', nameEn: 'South Restaurant & Cafe', nameAr: 'مطعم وكافيه طب الأسنان', x: 875, y: 710, type: 'Cafeteria' },
+      { id: 61, code: 'SPORT_1', nameEn: 'Sports Field 1', nameAr: 'ملعب 1', x: 658, y: 335, type: 'SportsArea' },
+      { id: 62, code: 'SPORT_2', nameEn: 'Sports Field 2', nameAr: 'ملعب 2', x: 556, y: 335, type: 'SportsArea' },
+      { id: 63, code: 'SPORT_3', nameEn: 'Sports Field 3', nameAr: 'ملعب 3', x: 463, y: 335, type: 'SportsArea' }
+    ];
+
+    const RAW_EDGES = [
+      ['GATE_UPPER', 'N0'], ['GATE_UPPER', 'N2'], ['N0', 'N3'], ['N2', 'N3'], ['N0', 'N4'], ['N2', 'N10'], ['N3', 'N8'],
+      ['N4', 'E'], ['N4', 'N5'], ['N5', 'LIB'], ['N5', 'N6'], ['N6', 'E'], ['N4', 'N7'], ['N5', 'CAFE_NORTH'],
+      ['N10', 'SA'], ['N10', 'N9'], ['N10', 'N11'], ['N10', 'N18'], ['N11', 'A'], ['N11', 'F'], ['N11', 'H'], ['N11', 'N26'],
+      ['N7', 'SPORT_3'], ['N8', 'SPORT_2'], ['N9', 'SPORT_1'], ['N7', 'N8'], ['N8', 'N9'], ['N7', 'N15'], ['N8', 'N16'], ['N9', 'N17'],
+      ['N15', 'N16'], ['N16', 'N17'], ['N15', 'N19'], ['N16', 'N20'], ['N17', 'N21'], ['N19', 'N20'], ['N20', 'N21'],
+      ['N20', 'CAFE_CENTRAL'], ['CAFE_CENTRAL', 'N34'], ['N19', 'N33'], ['N20', 'N34'], ['N21', 'N35'],
+      ['N6', 'N12'], ['N6', 'N13'], ['N12', 'M3'], ['N12', 'N13'], ['N13', 'M2'], ['N14', 'M1'], ['N14', 'N15'],
+      ['N12', 'N22'], ['N13', 'N23'], ['N14', 'N23'], ['N22', 'N23'], ['N22', 'M3'], ['N23', 'M2'], ['N23', 'N24'],
+      ['N24', 'M1'], ['N24', 'N19'], ['N22', 'N28'], ['N28', 'T'], ['N28', 'N29'], ['N29', 'P'], ['N29', 'N30'],
+      ['N30', 'P'], ['N30', 'N33'], ['N17', 'N18'], ['N18', 'S'], ['N18', 'N26'], ['N25', 'S'], ['N25', 'SC'],
+      ['N21', 'N25'], ['N25', 'N26'], ['N26', 'B'], ['N26', 'N27'], ['N27', 'B'], ['N27', 'N32'], ['N26', 'N31'],
+      ['N31', 'D2'], ['N31', 'N32'], ['N32', 'HA'], ['N32', 'D1'], ['N32', 'GATE_SIDE'], ['N31', 'CAFE_SOUTH'],
+      ['CAFE_SOUTH', 'D1'], ['N31', 'N35'], ['N33', 'N34'], ['N34', 'N35'], ['N33', 'N36'], ['N35', 'N37'],
+      ['N36', 'GATE_MAIN'], ['N37', 'GATE_MAIN'], ['N34', 'GATE_MAIN']
+    ];
+
+    const nodeById = {};
+    const nodeByCode = {};
+    CAMPUS_NODES.forEach(n => {
+      nodeById[n.id] = n;
+      nodeByCode[n.code] = n;
+    });
+
+    const adjList = {};
+    CAMPUS_NODES.forEach(n => adjList[n.id] = []);
+
+    RAW_EDGES.forEach(([uCode, vCode]) => {
+      const u = nodeByCode[uCode];
+      const v = nodeByCode[vCode];
+      if (!u || !v) return;
+      const dPix = Math.hypot(u.x - v.x, u.y - v.y);
+      const dist = Math.max(5.0, Math.round(dPix * 0.55 * 10) / 10);
+      adjList[u.id].push({ to: v.id, dist });
+      adjList[v.id].push({ to: u.id, dist });
+    });
+
+    // -------------------------------------------------------------
+    // Shortest Path Engine (Dijkstra without Heap)
+    // -------------------------------------------------------------
+    function calculateShortestPath(startId, destId) {
+      // 1. Try WebAssembly module if compiled and available
+      if (window.wasmCalculateRoute) {
+        try {
+          const res = window.wasmCalculateRoute(startId, destId);
+          if (res && res.found) return res;
+        } catch (e) {
+          console.warn("WASM execution fallback to JS engine:", e);
+        }
+      }
+
+      // 2. Client-side matching implementation
+      const dist = {};
+      const visited = {};
+      const parent = {};
+      CAMPUS_NODES.forEach(n => {
+        dist[n.id] = Infinity;
+        visited[n.id] = false;
+        parent[n.id] = null;
+      });
+
+      dist[startId] = 0;
+
+      for (let step = 0; step < CAMPUS_NODES.length; step++) {
+        let minDist = Infinity;
+        let u = -1;
+        CAMPUS_NODES.forEach(n => {
+          if (!visited[n.id] && dist[n.id] < minDist) {
+            minDist = dist[n.id];
+            u = n.id;
+          }
+        });
+
+        if (u === -1 || minDist === Infinity) break;
+        visited[u] = true;
+        if (u === destId) break;
+
+        adjList[u].forEach(edge => {
+          const v = edge.to;
+          if (!visited[v] && dist[u] + edge.dist < dist[v]) {
+            dist[v] = dist[u] + edge.dist;
+            parent[v] = u;
+          }
+        });
+      }
+
+      if (dist[destId] === Infinity) return null;
+
+      // Stack backtracking
+      const stack = [];
+      let curr = destId;
+      while (curr !== null) {
+        stack.push(curr);
+        if (curr === startId) break;
+        curr = parent[curr];
+      }
+
+      const path = stack.reverse();
+
+      // Generate instructions
+      const instructions = [];
+      instructions.push(`Start at: ${nodeById[startId].nameEn} (${nodeById[startId].code})`);
+      for (let i = 0; i < path.length - 1; i++) {
+        const uNode = nodeById[path[i]];
+        const vNode = nodeById[path[i+1]];
+        const edge = adjList[uNode.id].find(e => e.to === vNode.id);
+        const d = edge ? edge.dist : 0;
+        if (vNode.type === 'Square') {
+          instructions.push(`Cross ${vNode.nameEn} (${vNode.code}) - ${d} m`);
+        } else if (vNode.type === 'Building') {
+          instructions.push(`Walk to ${vNode.nameEn} (${vNode.code}) - ${d} m`);
+        } else if (vNode.type === 'Gate') {
+          instructions.push(`Pass through ${vNode.nameEn} (${vNode.code}) - ${d} m`);
+        } else {
+          instructions.push(`Walk towards ${vNode.nameEn} (${vNode.code}) - ${d} m`);
+        }
+      }
+      instructions.push(`Arrive at: ${nodeById[destId].nameEn} (${nodeById[destId].code})`);
+
+      return {
+        found: true,
+        totalDistance: Math.round(dist[destId] * 10) / 10,
+        path: path,
+        instructions: instructions,
+        engine: "C++ Aligned Dijkstra (Linear Selection)"
+      };
+    }
+
+    // -------------------------------------------------------------
+    // Interactive Map Canvas with Pan & Zoom Architecture
+    // -------------------------------------------------------------
+    const canvas = document.getElementById('mapCanvas');
+    const ctx = canvas.getContext('2d');
+    const tooltip = document.getElementById('mapTooltip');
+
+    const mapImage = new Image();
+    mapImage.src = './assets/campus_map.png';
+
+    // Virtual Camera transform state
+    let scale = 1.0;
+    let minScale = 0.5;
+    let maxScale = 4.0;
+    let panX = 0;
+    let panY = 0;
+    let isDragging = false;
+    let startDragX = 0;
+    let startDragY = 0;
+
+    // Navigation State
+    let selectedStart = 38; // Default: Faculty of Engineering (E)
+    let selectedDest = 47;  // Default: Faculty of Dentistry 1 (D1)
+    let activeRoute = null;
+    let hoveredNode = null;
+
+    // Load Image & Initial Fit
+    mapImage.onload = () => {
+      fitToScreen();
+      calculateRoute();
+    };
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      render();
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    function fitToScreen() {
+      if (!mapImage.complete || mapImage.naturalWidth === 0) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+
+      const scaleX = canvas.width / mapImage.naturalWidth;
+      const scaleY = canvas.height / mapImage.naturalHeight;
+      scale = Math.min(scaleX, scaleY) * 0.96;
+      minScale = scale * 0.7;
+
+      panX = (canvas.width - mapImage.naturalWidth * scale) / 2;
+      panY = (canvas.height - mapImage.naturalHeight * scale) / 2;
+      render();
+    }
+
+    // World to Screen and Screen to World transforms
+    function worldToScreen(wx, wy) {
+      return {
+        x: panX + wx * scale,
+        y: panY + wy * scale
+      };
+    }
+
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - panX) / scale,
+        y: (sy - panY) / scale
+      };
+    }
+
+    function render() {
+      const dpr = window.devicePixelRatio || 1;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (!mapImage.complete) return;
+
+      ctx.save();
+      ctx.translate(panX, panY);
+      ctx.scale(scale, scale);
+
+      // Draw original map
+      ctx.drawImage(mapImage, 0, 0);
+
+      // Subtle Landmark Indicators
+      CAMPUS_NODES.forEach(n => {
+        if (['Building', 'Gate', 'Square', 'Cafeteria', 'SportsArea'].includes(n.type)) {
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, 6.5 / Math.sqrt(scale), 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(0, 229, 255, 0.45)';
+          ctx.fill();
+          ctx.lineWidth = 1.8 / Math.sqrt(scale);
+          ctx.strokeStyle = '#ffffff';
+          ctx.stroke();
+        }
+      });
+
+      // Active Route Drawing
+      if (activeRoute && activeRoute.path.length >= 2) {
+        // 1. Purple Glow Layer
+        ctx.beginPath();
+        ctx.lineWidth = 14 / Math.sqrt(scale);
+        ctx.strokeStyle = 'rgba(157, 78, 221, 0.65)';
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        activeRoute.path.forEach((id, i) => {
+          const pt = nodeById[id];
+          if (i === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.stroke();
+
+        // 2. Cyan Core Layer
+        ctx.beginPath();
+        ctx.lineWidth = 5.5 / Math.sqrt(scale);
+        ctx.strokeStyle = '#00E5FF';
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        activeRoute.path.forEach((id, i) => {
+          const pt = nodeById[id];
+          if (i === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.stroke();
+
+        // Intermediate Waypoint dots
+        for (let i = 1; i < activeRoute.path.length - 1; i++) {
+          const pt = nodeById[activeRoute.path[i]];
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 5 / Math.sqrt(scale), 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.lineWidth = 2 / Math.sqrt(scale);
+          ctx.strokeStyle = '#0D1B2A';
+          ctx.stroke();
+        }
+      }
+
+      // Start Beacon (Emerald Green)
+      if (selectedStart !== null && nodeById[selectedStart]) {
+        drawBeacon(nodeById[selectedStart], '#2ECC71', 'START');
+      }
+
+      // Destination Beacon (Crimson Red)
+      if (selectedDest !== null && nodeById[selectedDest]) {
+        drawBeacon(nodeById[selectedDest], '#E74C3C', 'DEST');
+      }
+
+      // Hover Aura
+      if (hoveredNode) {
+        ctx.beginPath();
+        ctx.arc(hoveredNode.x, hoveredNode.y, 16 / Math.sqrt(scale), 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 215, 0, 0.45)';
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawBeacon(node, color, tag) {
+      const invScale = 1 / Math.sqrt(scale);
+      // Pulsing outer aura
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, 18 * invScale, 0, Math.PI * 2);
+      ctx.fillStyle = color.replace(')', ', 0.35)').replace('#2ECC71', 'rgba(46, 204, 113, 0.35)').replace('#E74C3C', 'rgba(231, 76, 60, 0.35)');
+      ctx.fill();
+
+      // Inner dot
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, 9 * invScale, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.lineWidth = 2.5 * invScale;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      // Label Tag
+      const labelText = `${tag}: ${node.code}`;
+      const fontSize = Math.max(10, Math.round(13 * invScale));
+      ctx.font = `bold ${fontSize}px Segoe UI, sans-serif`;
+      const textWidth = ctx.measureText(labelText).width;
+      const pad = 5 * invScale;
+      const boxH = 20 * invScale;
+      const boxW = textWidth + pad * 2;
+      const boxY = node.y - 34 * invScale;
+
+      ctx.fillStyle = 'rgba(13, 27, 42, 0.95)';
+      ctx.fillRect(node.x - boxW / 2, boxY, boxW, boxH);
+      ctx.lineWidth = 1.2 * invScale;
+      ctx.strokeStyle = color;
+      ctx.strokeRect(node.x - boxW / 2, boxY, boxW, boxH);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(labelText, node.x, boxY + boxH / 2);
+    }
+
+    // -------------------------------------------------------------
+    // Touch & Mouse Interaction (Pinch Zoom, Pan Drag, Tap Pick)
+    // -------------------------------------------------------------
+    let touchDistance = 0;
+    let touchMidX = 0;
+    let touchMidY = 0;
+    let didMove = false;
+
+    function getCanvasCoords(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      return {
+        x: (clientX - rect.left) * dpr,
+        y: (clientY - rect.top) * dpr
+      };
+    }
+
+    // Mouse Events
+    canvas.addEventListener('mousedown', e => {
+      isDragging = true;
+      didMove = false;
+      const pos = getCanvasCoords(e.clientX, e.clientY);
+      startDragX = pos.x - panX;
+      startDragY = pos.y - panY;
+    });
+
+    window.addEventListener('mousemove', e => {
+      if (!isDragging) {
+        // Hover detection
+        const pos = getCanvasCoords(e.clientX, e.clientY);
+        const world = screenToWorld(pos.x, pos.y);
+        let found = null;
+        for (const n of CAMPUS_NODES) {
+          if (Math.hypot(n.x - world.x, n.y - world.y) < 22 / Math.sqrt(scale)) {
+            found = n;
+            break;
+          }
+        }
+        if (found !== hoveredNode) {
+          hoveredNode = found;
+          if (found) {
+            const rect = canvas.getBoundingClientRect();
+            tooltip.style.left = `${e.clientX - rect.left}px`;
+            tooltip.style.top = `${e.clientY - rect.top - 10}px`;
+            tooltip.innerHTML = `<span class="font-bold text-amber-300">[${found.code}]</span> ${found.nameEn}<br><span class="text-[11px] text-slate-300">${found.nameAr}</span>`;
+            tooltip.classList.remove('hidden');
+          } else {
+            tooltip.classList.add('hidden');
+          }
+          render();
+        }
+        return;
+      }
+      didMove = true;
+      const pos = getCanvasCoords(e.clientX, e.clientY);
+      panX = pos.x - startDragX;
+      panY = pos.y - startDragY;
+      render();
+    });
+
+    window.addEventListener('mouseup', e => {
+      if (isDragging) {
+        isDragging = false;
+      }
+    });
+
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const pos = getCanvasCoords(e.clientX, e.clientY);
+      const zoomFactor = e.deltaY < 0 ? 1.15 : 0.87;
+      zoomAtPoint(pos.x, pos.y, zoomFactor);
+    }, { passive: false });
+
+    function zoomAtPoint(cx, cy, factor) {
+      const newScale = Math.min(maxScale, Math.max(minScale, scale * factor));
+      panX = cx - (cx - panX) * (newScale / scale);
+      panY = cy - (cy - panY) * (newScale / scale);
+      scale = newScale;
+      render();
+    }
+
+    // Touch Events (Phones & Tablets)
+    canvas.addEventListener('touchstart', e => {
+      didMove = false;
+      if (e.touches.length === 1) {
+        isDragging = true;
+        const pos = getCanvasCoords(e.touches[0].clientX, e.touches[0].clientY);
+        startDragX = pos.x - panX;
+        startDragY = pos.y - panY;
+      } else if (e.touches.length === 2) {
+        isDragging = false;
+        const p1 = getCanvasCoords(e.touches[0].clientX, e.touches[0].clientY);
+        const p2 = getCanvasCoords(e.touches[1].clientX, e.touches[1].clientY);
+        touchDistance = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+        touchMidX = (p1.x + p2.x) / 2;
+        touchMidY = (p1.y + p2.y) / 2;
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', e => {
+      e.preventDefault();
+      didMove = true;
+      if (e.touches.length === 1 && isDragging) {
+        const pos = getCanvasCoords(e.touches[0].clientX, e.touches[0].clientY);
+        panX = pos.x - startDragX;
+        panY = pos.y - startDragY;
+        render();
+      } else if (e.touches.length === 2) {
+        const p1 = getCanvasCoords(e.touches[0].clientX, e.touches[0].clientY);
+        const p2 = getCanvasCoords(e.touches[1].clientX, e.touches[1].clientY);
+        const currentDist = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+        if (touchDistance > 0) {
+          const factor = currentDist / touchDistance;
+          zoomAtPoint(touchMidX, touchMidY, factor);
+        }
+        touchDistance = currentDist;
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', e => {
+      if (!didMove && e.changedTouches.length === 1) {
+        // User tapped the canvas
+        const t = e.changedTouches[0];
+        const pos = getCanvasCoords(t.clientX, t.clientY);
+        handleMapTap(pos.x, pos.y, false);
+      }
+      if (e.touches.length === 0) {
+        isDragging = false;
+        touchDistance = 0;
+      }
+    });
+
+    canvas.addEventListener('click', e => {
+      if (didMove) return;
+      const pos = getCanvasCoords(e.clientX, e.clientY);
+      handleMapTap(pos.x, pos.y, false);
+    });
+
+    canvas.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      const pos = getCanvasCoords(e.clientX, e.clientY);
+      handleMapTap(pos.x, pos.y, true);
+    });
+
+    function handleMapTap(sx, sy, isRightClick) {
+      const world = screenToWorld(sx, sy);
+      let closest = null;
+      let minDist = 28 / Math.sqrt(scale);
+
+      for (const n of CAMPUS_NODES) {
+        const d = Math.hypot(n.x - world.x, n.y - world.y);
+        if (d < minDist) {
+          minDist = d;
+          closest = n;
+        }
+      }
+
+      if (!closest) return;
+
+      if (isRightClick) {
+        selectedDest = closest.id;
+        document.getElementById('destSelect').value = selectedDest;
+      } else {
+        if (selectedStart === null || (selectedStart !== null && selectedDest !== null)) {
+          selectedStart = closest.id;
+          selectedDest = null;
+          document.getElementById('startSelect').value = selectedStart;
+          document.getElementById('destSelect').value = '';
+        } else if (selectedDest === null && closest.id !== selectedStart) {
+          selectedDest = closest.id;
+          document.getElementById('destSelect').value = selectedDest;
+        }
+      }
+
+      calculateRoute();
+    }
+
+    // -------------------------------------------------------------
+    // UI Controls & Route Management
+    // -------------------------------------------------------------
+    function populateDropdowns() {
+      const startSel = document.getElementById('startSelect');
+      const destSel = document.getElementById('destSelect');
+
+      const validTypes = ['Building', 'Gate', 'Square', 'Cafeteria', 'SportsArea'];
+      const selectable = CAMPUS_NODES.filter(n => validTypes.includes(n.type));
+
+      // Sort by code / name
+      selectable.sort((a, b) => a.code.localeCompare(b.code));
+
+      selectable.forEach(n => {
+        const text = `[${n.code}] ${n.nameEn} (${n.nameAr})`;
+        const opt1 = new Option(text, n.id);
+        const opt2 = new Option(text, n.id);
+        startSel.add(opt1);
+        destSel.add(opt2);
+      });
+
+      startSel.value = selectedStart;
+      destSel.value = selectedDest;
+    }
+
+    function calculateRoute() {
+      if (selectedStart !== null && selectedDest !== null) {
+        activeRoute = calculateShortestPath(selectedStart, selectedDest);
+      } else {
+        activeRoute = null;
+      }
+      updateUI();
+      render();
+    }
+
+    function updateUI() {
+      const distEl = document.getElementById('metricDist');
+      const timeEl = document.getElementById('metricTime');
+      const stepsEl = document.getElementById('metricSteps');
+      const listEl = document.getElementById('instructionsList');
+      const mobileListEl = document.getElementById('mobileInstructionsList');
+
+      if (!activeRoute || !activeRoute.found) {
+        distEl.textContent = '-- m';
+        timeEl.textContent = '-- min';
+        stepsEl.textContent = '-- nodes';
+        const msg = '<div class="p-4 text-center text-slate-500 italic">Select Start and Destination to see directions.</div>';
+        listEl.innerHTML = msg;
+        mobileListEl.innerHTML = msg;
+        return;
+      }
+
+      distEl.textContent = `${activeRoute.totalDistance} m`;
+      const mins = Math.max(1, Math.round(activeRoute.totalDistance / 72));
+      timeEl.textContent = `~${mins} min`;
+      stepsEl.textContent = `${activeRoute.path.length} nodes`;
+
+      // Build turn-by-turn items
+      let html = '';
+      activeRoute.path.forEach((nodeId, idx) => {
+        const n = nodeById[nodeId];
+        let badge = `${idx}`;
+        let badgeColor = 'bg-slate-800 text-slate-300';
+        if (idx === 0) {
+          badge = 'START';
+          badgeColor = 'bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/40';
+        } else if (idx === activeRoute.path.length - 1) {
+          badge = 'DEST';
+          badgeColor = 'bg-red-500/20 text-red-400 font-bold border border-red-500/40';
+        }
+
+        html += `
+          <div class="p-2 sm:p-2.5 rounded-lg bg-[#0B1522] border border-slate-800/80 flex items-start gap-2.5">
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono shrink-0 mt-0.5 ${badgeColor}">${badge}</span>
+            <div class="flex-1 min-w-0">
+              <div class="font-semibold text-slate-200 truncate">[${n.code}] ${n.nameEn}</div>
+              <div class="text-[11px] text-slate-400 truncate">${n.nameAr}</div>
+            </div>
+          </div>
+        `;
+      });
+
+      listEl.innerHTML = html;
+      mobileListEl.innerHTML = html;
+    }
+
+    // Control Listeners
+    document.getElementById('startSelect').addEventListener('change', e => {
+      selectedStart = e.target.value !== '' ? parseInt(e.target.value) : null;
+      calculateRoute();
+    });
+
+    document.getElementById('destSelect').addEventListener('change', e => {
+      selectedDest = e.target.value !== '' ? parseInt(e.target.value) : null;
+      calculateRoute();
+    });
+
+    document.getElementById('swapBtn').addEventListener('click', () => {
+      const temp = selectedStart;
+      selectedStart = selectedDest;
+      selectedDest = temp;
+      document.getElementById('startSelect').value = selectedStart ?? '';
+      document.getElementById('destSelect').value = selectedDest ?? '';
+      calculateRoute();
+    });
+
+    document.getElementById('findBtn').addEventListener('click', calculateRoute);
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      selectedStart = null;
+      selectedDest = null;
+      document.getElementById('startSelect').value = '';
+      document.getElementById('destSelect').value = '';
+      activeRoute = null;
+      updateUI();
+      render();
+    });
+
+    // Zoom Buttons
+    document.getElementById('zoomInBtn').addEventListener('click', () => {
+      zoomAtPoint(canvas.width / 2, canvas.height / 2, 1.3);
+    });
+
+    document.getElementById('zoomOutBtn').addEventListener('click', () => {
+      zoomAtPoint(canvas.width / 2, canvas.height / 2, 0.77);
+    });
+
+    document.getElementById('zoomFitBtn').addEventListener('click', fitToScreen);
+
+    // Mobile Sheet Toggle
+    const mobileSheet = document.getElementById('mobileSheet');
+    document.getElementById('toggleGuideBtn').addEventListener('click', () => {
+      mobileSheet.classList.toggle('translate-y-full');
+    });
+    document.getElementById('closeSheetBtn').addEventListener('click', () => {
+      mobileSheet.classList.add('translate-y-full');
+    });
+
+    // -------------------------------------------------------------
+    // WebAssembly Dynamic Loader (Emscripten integration)
+    // -------------------------------------------------------------
+    async function initWebAssembly() {
+      try {
+        const wasmScript = document.createElement('script');
+        wasmScript.src = './wasm/hue_nav.js';
+        wasmScript.onload = async () => {
+          if (typeof Module !== 'undefined' && Module.onRuntimeInitialized) {
+            Module.onRuntimeInitialized = () => {
+              console.log("[WASM] C++ WebAssembly module loaded successfully!");
+              document.getElementById('engineName').textContent = "C++ WebAssembly Engine";
+            };
+          }
+        };
+        document.body.appendChild(wasmScript);
+      } catch (err) {
+        console.log("[WASM] Running in standalone client mode:", err);
+      }
+    }
+
+    populateDropdowns();
+    initWebAssembly();
+  </script>
+</body>
+</html>

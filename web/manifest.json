@@ -1,0 +1,21 @@
+{
+  "name": "Horus University Smart Campus Navigation",
+  "short_name": "HUE Campus",
+  "description": "Smart Campus Pedestrian Navigation System for Horus University in Egypt (HUE)",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0D1B2A",
+  "theme_color": "#0D1B2A",
+  "icons": [
+    {
+      "src": "./assets/university_logo.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./assets/university_logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

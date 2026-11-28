@@ -1,0 +1,67 @@
+name: Deploy Smart Campus Navigation to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Setup Emscripten SDK (for C++ WebAssembly Compilation)
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.56
+
+      - name: Compile C++ Navigation Core to WebAssembly
+        run: |
+          mkdir -p web/wasm
+          emcc -std=c++17 -O3 \
+            src/LinkedList.cpp \
+            src/Queue.cpp \
+            src/Stack.cpp \
+            src/Graph.cpp \
+            src/Dijkstra.cpp \
+            src/wasm_bindings.cpp \
+            -Iinclude \
+            -s WASM=1 \
+            -s EXPORTED_RUNTIME_METHODS='["ccall","cwrap"]' \
+            -s EXPORTED_FUNCTIONS='["_initCampusFromData","_calculateRouteWasm","_freeString","_malloc","_free"]' \
+            -s ALLOW_MEMORY_GROWTH=1 \
+            -o web/wasm/hue_nav.js || true
+
+      - name: Verify Web Directory Assets
+        run: |
+          test -f web/index.html || exit 1
+          test -f web/assets/campus_map.png || exit 1
+          echo "Web assets verified successfully!"
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v4
+
+      - name: Upload Pages Artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: 'web'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,65 @@
+ID,Code,NameEn,NameAr,X,Y,Type
+0,N0,University North Entrance,مدخل الجامعة (شمال),515,100,Gate
+1,N1,Entrance Intersection Left,تقاطع المدخل (يسار),470,125,Intersection
+2,N2,Entrance Intersection Right,تقاطع المدخل (يمين),604,99,Intersection
+3,N3,Upper Square,الميدان العلوي,557,156,Square
+4,N4,Engineering North,عند الهندسة (شمال),375,241,Intersection
+5,N5,Library Access,عند المكتبة,300,250,BuildingAccess
+6,N6,Engineering South,عند الهندسة (جنوب),273,307,BuildingAccess
+7,N7,Sports Fields Left,عند الملاعب (يسار),463,273,Intersection
+8,N8,Sports Fields Center,عند الملاعب (وسط),556,273,Intersection
+9,N9,Sports Fields Right,عند الملاعب (يمين),658,270,Intersection
+10,N10,Student Affairs Intersection,تقاطع الشؤون الطلابية,779,302,Intersection
+11,N11,Applied Arts Access,عند الفنون التطبيقية,902,298,BuildingAccess
+12,N12,M3 / M2 Intersection,بين المستشفى الجامعي والعلوم التطبيقية,193,379,Intersection
+13,N13,M2 North Access,عند العلوم التطبيقية (شمال),263,378,BuildingAccess
+14,N14,M1 North Access,عند التمريض (شمال),355,378,BuildingAccess
+15,N15,Top Green Area Left,أعلى المساحة الخضراء (يسار),474,427,Intersection
+16,N16,Top Green Area Center,أعلى المساحة الخضراء (وسط),555,427,Intersection
+17,N17,Top Green Area Right,أعلى المساحة الخضراء (يمين),638,427,Intersection
+18,N18,Alsun / Business North,عند الألسن / إدارة الأعمال (شمال),745,427,Intersection
+19,N19,Middle Green Area Left,وسط المساحة الخضراء (يسار),474,560,Intersection
+20,N20,Middle Green Area Center,وسط المساحة الخضراء (وسط),555,561,Intersection
+21,N21,Middle Green Area Right,وسط المساحة الخضراء (يمين),639,560,Intersection
+22,N22,M3 South Access,عند المستشفى الجامعي (جنوب),193,560,BuildingAccess
+23,N23,Left Square,الميدان الأيسر,250,490,Square
+24,N24,M1 South Access,عند التمريض (جنوب),355,560,BuildingAccess
+25,N25,Alsun West Access,عند الألسن (غرب),710,490,BuildingAccess
+26,N26,Right Square,الميدان الأيمن,860,490,Square
+27,N27,Business East Access,عند إدارة الأعمال (شرق),990,490,BuildingAccess
+28,N28,Intersection P / T North,تقاطع الصيدلة والعلاج الطبيعي (شمال),208,614,Intersection
+29,N29,Pharmacy North Access,عند الصيدلة (شمال),305,614,BuildingAccess
+30,N30,Pharmacy East Access,عند الصيدلة (شرق),379,709,BuildingAccess
+31,N31,Dentistry 2 North Access,عند طب الأسنان 2 (شمال),807,608,BuildingAccess
+32,N32,Hall A Access,عند قاعة Hall A,884,608,BuildingAccess
+33,N33,Lower Square Left,الميدان السفلي (يسار),497,787,Intersection
+34,N34,Lower Square Center,الميدان السفلي (وسط),556,788,Square
+35,N35,Lower Square Right,الميدان السفلي (يمين),616,787,Intersection
+36,N36,Main Gate Left,تقاطع البوابة (يسار),506,852,Gate
+37,N37,Main Gate Right,تقاطع البوابة (يمين),605,852,Gate
+38,E,Faculty of Engineering,كلية الهندسة,190,210,Building
+39,A,Faculty of Artificial Intelligence,كلية الذكاء الاصطناعي,840,140,Building
+40,F,Faculty of Applied Arts,كلية الفنون التطبيقية,840,240,Building
+41,H,Student Clinics Building,مبنى العيادات الطلابية,960,190,Building
+42,M1,Faculty of Nursing,كلية التمريض,355,490,Building
+43,M2,Faculty of Applied Sciences,كلية العلوم التطبيقية,165,490,Building
+44,M3,Hospital & Human Medicine,المستشفى الجامعي وكلية الطب البشري,65,490,Building
+45,S,Faculty of Alsun,كلية الألسن,750,490,Building
+46,B,Faculty of Business Administration,كلية إدارة الأعمال,960,490,Building
+47,D1,Faculty of Dentistry (1),كلية طب الأسنان (1),960,710,Building
+48,D2,Faculty of Dentistry (2),كلية طب الأسنان (2),780,710,Building
+49,T,Faculty of Physical Therapy,كلية العلاج الطبيعي,140,700,Building
+50,P,Faculty of Pharmacy,كلية الصيدلة,270,700,Building
+51,HA,Hall A,قاعة المؤتمرات Hall A,960,600,Building
+52,LIB,Central Library,المكتبة المركزية,300,210,Building
+53,SA,Student Affairs Building,مبنى الشؤون الطلابية,730,240,Building
+54,SC,Student Care Building,مبنى الرعاية الطلابية,780,490,Building
+55,GATE_MAIN,Main Campus Gate,البوابة الرئيسية,556,895,Gate
+56,GATE_UPPER,Upper Entrance,المدخل العلوي,557,40,Gate
+57,GATE_SIDE,Side Entrance,المدخل الجانبي,998,795,Gate
+58,CAFE_CENTRAL,Central Cafeteria,كافيه المساحة الخضراء,556,630,Cafeteria
+59,CAFE_NORTH,North Restaurant & Cafe,مطعم وكافيه الهندسة,300,130,Cafeteria
+60,CAFE_SOUTH,South Restaurant & Cafe,مطعم وكافيه طب الأسنان,875,710,Cafeteria
+61,SPORT_1,Sports Field 1,ملعب 1,658,335,SportsArea
+62,SPORT_2,Sports Field 2,ملعب 2,556,335,SportsArea
+63,SPORT_3,Sports Field 3,ملعب 3,463,335,SportsArea

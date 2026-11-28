@@ -1,0 +1,33 @@
+# Build and binary artifacts
+bin/
+build/
+obj/
+*.exe
+*.dll
+*.so
+*.dylib
+*.obj
+*.o
+*.a
+*.lib
+
+# Specific binaries
+SmartCampusNavigation.exe
+test_graph.exe
+diag.exe
+debug_app.exe
+*.log
+*.tmp
+
+# Visual Studio & CodeBlocks
+.vs/
+.vscode/
+*.user
+*.layout
+*.depend
+*.cbp
+
+# System files
+.DS_Store
+Thumbs.db
+desktop.ini
